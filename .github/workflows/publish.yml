@@ -1,0 +1,35 @@
+name: Publish VS Code extension
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - run: npm test
+      - run: npx --yes --package=@vscode/vsce@4.0.2 vsce package --out extension.vsix
+      - uses: actions/upload-artifact@v4
+        with:
+          name: extension
+          path: extension.vsix
+  publish:
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: extension
+      - run: npx --yes --package=@vscode/vsce@4.0.2 vsce publish --oidc --packagePath extension.vsix
