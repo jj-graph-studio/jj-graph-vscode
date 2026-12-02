@@ -1,0 +1,775 @@
+{
+  "name": "jj-graph-studio",
+  "displayName": "JJ Graph Studio",
+  "version": "1.0.0",
+  "publisher": "jj-graph-studio",
+  "description": "Jujutsu history graph and Source Control mini graph",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "SCM Providers"
+  ],
+  "main": "./extension.js",
+  "activationEvents": [
+    "onCommand:jjGraphStudio.open",
+    "onStartupFinished",
+    "onView:jjGraphStudio.miniGraph"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "jjGraphStudio.open",
+        "title": "JJ Graph Studio: Open Graph"
+      },
+      {
+        "command": "jjGraphStudio.mini.openDiff",
+        "title": "Open Diff"
+      },
+      {
+        "command": "jjGraphStudio.mini.compare",
+        "title": "Compare Commits",
+        "enablement": "jjMiniPair"
+      },
+      {
+        "command": "jjGraphStudio.mini.describe",
+        "title": "Describe…",
+        "enablement": "jjMiniMutableSelection"
+      },
+      {
+        "command": "jjGraphStudio.mini.edit",
+        "title": "Edit",
+        "enablement": "jjMiniMutableSelection"
+      },
+      {
+        "command": "jjGraphStudio.mini.child",
+        "title": "New Child",
+        "enablement": "jjMiniMutableSelection"
+      },
+      {
+        "command": "jjGraphStudio.mini.before",
+        "title": "Insert Before",
+        "enablement": "jjMiniMutableSelection"
+      },
+      {
+        "command": "jjGraphStudio.mini.after",
+        "title": "Insert After",
+        "enablement": "jjMiniMutableSelection"
+      },
+      {
+        "command": "jjGraphStudio.mini.squash",
+        "title": "Squash…",
+        "enablement": "jjMiniMutableSelection"
+      },
+      {
+        "command": "jjGraphStudio.mini.duplicate",
+        "title": "Duplicate",
+        "enablement": "jjMiniMutableSelection"
+      },
+      {
+        "command": "jjGraphStudio.mini.rebase",
+        "title": "Rebase…",
+        "enablement": "jjMiniMutableSelection"
+      },
+      {
+        "command": "jjGraphStudio.mini.copy",
+        "title": "Copy Change ID",
+        "enablement": "jjMiniMutableSelection"
+      },
+      {
+        "command": "jjGraphStudio.mini.copyMany",
+        "title": "Copy Change IDs"
+      },
+      {
+        "command": "jjGraphStudio.mini.bookmark",
+        "title": "Set Bookmark…",
+        "enablement": "jjMiniMutableSelection"
+      },
+      {
+        "command": "jjGraphStudio.mini.abandon",
+        "title": "Abandon…",
+        "enablement": "jjMiniMutableSelection"
+      },
+      {
+        "command": "jjGraphStudio.big.openDiff",
+        "title": "Open Diff"
+      },
+      {
+        "command": "jjGraphStudio.big.compare",
+        "title": "Compare Commits"
+      },
+      {
+        "command": "jjGraphStudio.big.describe",
+        "title": "Describe…"
+      },
+      {
+        "command": "jjGraphStudio.big.edit",
+        "title": "Edit"
+      },
+      {
+        "command": "jjGraphStudio.big.child",
+        "title": "New Child"
+      },
+      {
+        "command": "jjGraphStudio.big.before",
+        "title": "Insert Before"
+      },
+      {
+        "command": "jjGraphStudio.big.after",
+        "title": "Insert After"
+      },
+      {
+        "command": "jjGraphStudio.big.squash",
+        "title": "Squash…"
+      },
+      {
+        "command": "jjGraphStudio.big.duplicate",
+        "title": "Duplicate",
+        "enablement": "jjBigCanDuplicate"
+      },
+      {
+        "command": "jjGraphStudio.big.rebase",
+        "title": "Rebase…"
+      },
+      {
+        "command": "jjGraphStudio.big.copy",
+        "title": "Copy Change ID"
+      },
+      {
+        "command": "jjGraphStudio.big.copyMany",
+        "title": "Copy Change IDs"
+      },
+      {
+        "command": "jjGraphStudio.big.bookmark",
+        "title": "Set Bookmark…"
+      },
+      {
+        "command": "jjGraphStudio.big.abandon",
+        "title": "Abandon…"
+      },
+      {
+        "command": "jjGraphStudio.big.refChild",
+        "title": "New Child"
+      },
+      {
+        "command": "jjGraphStudio.big.refEdit",
+        "title": "Edit"
+      },
+      {
+        "command": "jjGraphStudio.big.refRename",
+        "title": "Rename…"
+      },
+      {
+        "command": "jjGraphStudio.big.refPush",
+        "title": "Push…"
+      },
+      {
+        "command": "jjGraphStudio.big.refTrack",
+        "title": "Track"
+      },
+      {
+        "command": "jjGraphStudio.big.refUntrack",
+        "title": "Untrack"
+      },
+      {
+        "command": "jjGraphStudio.big.refCopy",
+        "title": "Copy Name"
+      },
+      {
+        "command": "jjGraphStudio.big.refDelete",
+        "title": "Delete…"
+      },
+      {
+        "command": "jjGraphStudio.mini.title.undo",
+        "title": "Undo",
+        "icon": "$(discard)"
+      },
+      {
+        "command": "jjGraphStudio.mini.title.redo",
+        "title": "Redo",
+        "icon": "$(redo)"
+      },
+      {
+        "command": "jjGraphStudio.mini.title.merge",
+        "title": "Merge",
+        "icon": "$(git-merge)"
+      },
+      {
+        "command": "jjGraphStudio.mini.title.refresh",
+        "title": "Refresh",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "jjGraphStudio.scm.open",
+        "title": "Open File",
+        "icon": "$(go-to-file)"
+      },
+      {
+        "command": "jjGraphStudio.scm.discard",
+        "title": "Discard Changes",
+        "icon": "$(discard)"
+      },
+      {
+        "command": "jjGraphStudio.scm.before",
+        "title": "Move Before",
+        "icon": "$(arrow-up)"
+      },
+      {
+        "command": "jjGraphStudio.scm.after",
+        "title": "Move After",
+        "icon": "$(arrow-down)"
+      },
+      {
+        "command": "jjGraphStudio.scm.diff",
+        "title": "Open Changes",
+        "icon": "$(diff)"
+      },
+      {
+        "command": "jjGraphStudio.scm.openAll",
+        "title": "Open Working Copy Changes",
+        "icon": "$(diff-multiple)"
+      },
+      {
+        "command": "jjGraphStudio.selection.before",
+        "title": "JJ: Move Selected Changes Before"
+      },
+      {
+        "command": "jjGraphStudio.selection.after",
+        "title": "JJ: Move Selected Changes After"
+      },
+      {
+        "command": "jjGraphStudio.scm.resolve",
+        "title": "Resolve in Merge Editor",
+        "icon": "$(merge)"
+      },
+      {
+        "command": "jjGraphStudio.scm.commit",
+        "title": "Commit",
+        "icon": "$(check)"
+      },
+      {
+        "command": "jjGraphStudio.scm.describe",
+        "title": "Edit Description",
+        "icon": "$(edit)"
+      },
+      {
+        "command": "jjGraphStudio.scm.discardAll",
+        "title": "Discard All Changes",
+        "icon": "$(discard)"
+      }
+    ],
+    "views": {
+      "scm": [
+        {
+          "id": "jjGraphStudio.miniGraph",
+          "name": "JJ History",
+          "type": "webview",
+          "icon": "media/mini-graph.svg",
+          "visibility": "visible",
+          "contextualTitle": "JJ History"
+        }
+      ]
+    },
+    "menus": {
+      "webview/context": [
+        {
+          "command": "jjGraphStudio.mini.openDiff",
+          "when": "webviewId == jjGraphStudio.miniGraph && webviewSection == jjMiniCommit && jjMiniSingle",
+          "group": "1_view@1"
+        },
+        {
+          "command": "jjGraphStudio.mini.compare",
+          "when": "webviewId == jjGraphStudio.miniGraph && webviewSection == jjMiniCommit && !jjMiniSingle",
+          "group": "1_view@2"
+        },
+        {
+          "command": "jjGraphStudio.mini.describe",
+          "when": "webviewId == jjGraphStudio.miniGraph && webviewSection == jjMiniCommit && jjMiniSingle",
+          "group": "2_edit@1"
+        },
+        {
+          "command": "jjGraphStudio.mini.edit",
+          "when": "webviewId == jjGraphStudio.miniGraph && webviewSection == jjMiniCommit && jjMiniSingle",
+          "group": "2_edit@2"
+        },
+        {
+          "command": "jjGraphStudio.mini.child",
+          "when": "webviewId == jjGraphStudio.miniGraph && webviewSection == jjMiniCommit && jjMiniSingle",
+          "group": "2_edit@3"
+        },
+        {
+          "command": "jjGraphStudio.mini.before",
+          "when": "webviewId == jjGraphStudio.miniGraph && webviewSection == jjMiniCommit && jjMiniSingle",
+          "group": "2_edit@4"
+        },
+        {
+          "command": "jjGraphStudio.mini.after",
+          "when": "webviewId == jjGraphStudio.miniGraph && webviewSection == jjMiniCommit && jjMiniSingle",
+          "group": "2_edit@5"
+        },
+        {
+          "command": "jjGraphStudio.mini.squash",
+          "when": "webviewId == jjGraphStudio.miniGraph && webviewSection == jjMiniCommit",
+          "group": "2_edit@6"
+        },
+        {
+          "command": "jjGraphStudio.mini.duplicate",
+          "when": "webviewId == jjGraphStudio.miniGraph && webviewSection == jjMiniCommit",
+          "group": "2_edit@7"
+        },
+        {
+          "command": "jjGraphStudio.mini.rebase",
+          "when": "webviewId == jjGraphStudio.miniGraph && webviewSection == jjMiniCommit",
+          "group": "2_edit@8"
+        },
+        {
+          "command": "jjGraphStudio.mini.copy",
+          "when": "webviewId == jjGraphStudio.miniGraph && webviewSection == jjMiniCommit && jjMiniSingle",
+          "group": "3_meta@1"
+        },
+        {
+          "command": "jjGraphStudio.mini.copyMany",
+          "when": "webviewId == jjGraphStudio.miniGraph && webviewSection == jjMiniCommit && !jjMiniSingle",
+          "group": "3_meta@1"
+        },
+        {
+          "command": "jjGraphStudio.mini.bookmark",
+          "when": "webviewId == jjGraphStudio.miniGraph && webviewSection == jjMiniCommit && jjMiniSingle",
+          "group": "3_meta@2"
+        },
+        {
+          "command": "jjGraphStudio.mini.abandon",
+          "when": "webviewId == jjGraphStudio.miniGraph && webviewSection == jjMiniCommit",
+          "group": "4_delete@1"
+        },
+        {
+          "command": "jjGraphStudio.big.openDiff",
+          "when": "webviewId == jjGraphStudio && webviewSection == jjBigCommit && jjBigSingle",
+          "group": "1_view@1"
+        },
+        {
+          "command": "jjGraphStudio.big.compare",
+          "when": "webviewId == jjGraphStudio && webviewSection == jjBigCommit && jjBigPair",
+          "group": "1_view@2"
+        },
+        {
+          "command": "jjGraphStudio.big.describe",
+          "when": "webviewId == jjGraphStudio && webviewSection == jjBigCommit && jjBigSingle",
+          "group": "2_edit@1"
+        },
+        {
+          "command": "jjGraphStudio.big.edit",
+          "when": "webviewId == jjGraphStudio && webviewSection == jjBigCommit && jjBigSingle",
+          "group": "2_edit@2"
+        },
+        {
+          "command": "jjGraphStudio.big.child",
+          "when": "webviewId == jjGraphStudio && webviewSection == jjBigCommit && jjBigSingle",
+          "group": "2_edit@3"
+        },
+        {
+          "command": "jjGraphStudio.big.before",
+          "when": "webviewId == jjGraphStudio && webviewSection == jjBigCommit && jjBigSingle",
+          "group": "2_edit@4"
+        },
+        {
+          "command": "jjGraphStudio.big.after",
+          "when": "webviewId == jjGraphStudio && webviewSection == jjBigCommit && jjBigSingle",
+          "group": "2_edit@5"
+        },
+        {
+          "command": "jjGraphStudio.big.squash",
+          "when": "webviewId == jjGraphStudio && webviewSection == jjBigCommit",
+          "group": "2_edit@6"
+        },
+        {
+          "command": "jjGraphStudio.big.duplicate",
+          "when": "webviewId == jjGraphStudio && webviewSection == jjBigCommit",
+          "group": "2_edit@7"
+        },
+        {
+          "command": "jjGraphStudio.big.rebase",
+          "when": "webviewId == jjGraphStudio && webviewSection == jjBigCommit",
+          "group": "2_edit@8"
+        },
+        {
+          "command": "jjGraphStudio.big.copy",
+          "when": "webviewId == jjGraphStudio && webviewSection == jjBigCommit && jjBigSingle",
+          "group": "3_meta@1"
+        },
+        {
+          "command": "jjGraphStudio.big.copyMany",
+          "when": "webviewId == jjGraphStudio && webviewSection == jjBigCommit && !jjBigSingle",
+          "group": "3_meta@1"
+        },
+        {
+          "command": "jjGraphStudio.big.bookmark",
+          "when": "webviewId == jjGraphStudio && webviewSection == jjBigCommit && jjBigSingle",
+          "group": "3_meta@2"
+        },
+        {
+          "command": "jjGraphStudio.big.abandon",
+          "when": "webviewId == jjGraphStudio && webviewSection == jjBigCommit",
+          "group": "4_delete@1"
+        },
+        {
+          "command": "jjGraphStudio.big.refChild",
+          "when": "webviewId == jjGraphStudio && webviewSection == jjBigBookmark",
+          "group": "1_view@1"
+        },
+        {
+          "command": "jjGraphStudio.big.refEdit",
+          "when": "webviewId == jjGraphStudio && webviewSection == jjBigBookmark",
+          "group": "1_view@2"
+        },
+        {
+          "command": "jjGraphStudio.big.refRename",
+          "when": "webviewId == jjGraphStudio && webviewSection == jjBigBookmark && !jjBigRemote",
+          "group": "2_edit@1"
+        },
+        {
+          "command": "jjGraphStudio.big.refPush",
+          "when": "webviewId == jjGraphStudio && webviewSection == jjBigBookmark && !jjBigRemote",
+          "group": "2_edit@2"
+        },
+        {
+          "command": "jjGraphStudio.big.refTrack",
+          "when": "webviewId == jjGraphStudio && webviewSection == jjBigBookmark && jjBigRemote",
+          "group": "2_edit@1"
+        },
+        {
+          "command": "jjGraphStudio.big.refUntrack",
+          "when": "webviewId == jjGraphStudio && webviewSection == jjBigBookmark && jjBigRemote",
+          "group": "2_edit@2"
+        },
+        {
+          "command": "jjGraphStudio.big.refCopy",
+          "when": "webviewId == jjGraphStudio && webviewSection == jjBigBookmark",
+          "group": "3_meta@1"
+        },
+        {
+          "command": "jjGraphStudio.big.refDelete",
+          "when": "webviewId == jjGraphStudio && webviewSection == jjBigBookmark",
+          "group": "4_delete@1"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "jjGraphStudio.mini.openDiff",
+          "when": "false"
+        },
+        {
+          "command": "jjGraphStudio.mini.compare",
+          "when": "false"
+        },
+        {
+          "command": "jjGraphStudio.mini.describe",
+          "when": "false"
+        },
+        {
+          "command": "jjGraphStudio.mini.edit",
+          "when": "false"
+        },
+        {
+          "command": "jjGraphStudio.mini.child",
+          "when": "false"
+        },
+        {
+          "command": "jjGraphStudio.mini.before",
+          "when": "false"
+        },
+        {
+          "command": "jjGraphStudio.mini.after",
+          "when": "false"
+        },
+        {
+          "command": "jjGraphStudio.mini.squash",
+          "when": "false"
+        },
+        {
+          "command": "jjGraphStudio.mini.duplicate",
+          "when": "false"
+        },
+        {
+          "command": "jjGraphStudio.mini.rebase",
+          "when": "false"
+        },
+        {
+          "command": "jjGraphStudio.mini.copy",
+          "when": "false"
+        },
+        {
+          "command": "jjGraphStudio.mini.copyMany",
+          "when": "false"
+        },
+        {
+          "command": "jjGraphStudio.mini.bookmark",
+          "when": "false"
+        },
+        {
+          "command": "jjGraphStudio.mini.abandon",
+          "when": "false"
+        },
+        {
+          "command": "jjGraphStudio.big.openDiff",
+          "when": "false"
+        },
+        {
+          "command": "jjGraphStudio.big.compare",
+          "when": "false"
+        },
+        {
+          "command": "jjGraphStudio.big.describe",
+          "when": "false"
+        },
+        {
+          "command": "jjGraphStudio.big.edit",
+          "when": "false"
+        },
+        {
+          "command": "jjGraphStudio.big.child",
+          "when": "false"
+        },
+        {
+          "command": "jjGraphStudio.big.before",
+          "when": "false"
+        },
+        {
+          "command": "jjGraphStudio.big.after",
+          "when": "false"
+        },
+        {
+          "command": "jjGraphStudio.big.squash",
+          "when": "false"
+        },
+        {
+          "command": "jjGraphStudio.big.duplicate",
+          "when": "false"
+        },
+        {
+          "command": "jjGraphStudio.big.rebase",
+          "when": "false"
+        },
+        {
+          "command": "jjGraphStudio.big.copy",
+          "when": "false"
+        },
+        {
+          "command": "jjGraphStudio.big.copyMany",
+          "when": "false"
+        },
+        {
+          "command": "jjGraphStudio.big.bookmark",
+          "when": "false"
+        },
+        {
+          "command": "jjGraphStudio.big.abandon",
+          "when": "false"
+        },
+        {
+          "command": "jjGraphStudio.big.refChild",
+          "when": "false"
+        },
+        {
+          "command": "jjGraphStudio.big.refEdit",
+          "when": "false"
+        },
+        {
+          "command": "jjGraphStudio.big.refRename",
+          "when": "false"
+        },
+        {
+          "command": "jjGraphStudio.big.refPush",
+          "when": "false"
+        },
+        {
+          "command": "jjGraphStudio.big.refTrack",
+          "when": "false"
+        },
+        {
+          "command": "jjGraphStudio.big.refUntrack",
+          "when": "false"
+        },
+        {
+          "command": "jjGraphStudio.big.refCopy",
+          "when": "false"
+        },
+        {
+          "command": "jjGraphStudio.big.refDelete",
+          "when": "false"
+        },
+        {
+          "command": "jjGraphStudio.mini.title.undo",
+          "when": "false"
+        },
+        {
+          "command": "jjGraphStudio.mini.title.redo",
+          "when": "false"
+        },
+        {
+          "command": "jjGraphStudio.mini.title.merge",
+          "when": "false"
+        },
+        {
+          "command": "jjGraphStudio.mini.title.refresh",
+          "when": "false"
+        },
+        {
+          "command": "jjGraphStudio.scm.open",
+          "when": "false"
+        },
+        {
+          "command": "jjGraphStudio.scm.discard",
+          "when": "false"
+        },
+        {
+          "command": "jjGraphStudio.scm.before",
+          "when": "false"
+        },
+        {
+          "command": "jjGraphStudio.scm.after",
+          "when": "false"
+        },
+        {
+          "command": "jjGraphStudio.scm.diff",
+          "when": "false"
+        },
+        {
+          "command": "jjGraphStudio.scm.openAll",
+          "when": "false"
+        },
+        {
+          "command": "jjGraphStudio.selection.before",
+          "when": "false"
+        },
+        {
+          "command": "jjGraphStudio.selection.after",
+          "when": "false"
+        },
+        {
+          "command": "jjGraphStudio.scm.resolve",
+          "when": "false"
+        },
+        {
+          "command": "jjGraphStudio.scm.commit",
+          "when": "false"
+        },
+        {
+          "command": "jjGraphStudio.scm.describe",
+          "when": "false"
+        },
+        {
+          "command": "jjGraphStudio.scm.discardAll",
+          "when": "false"
+        }
+      ],
+      "view/title": [
+        {
+          "command": "jjGraphStudio.mini.title.undo",
+          "when": "view == jjGraphStudio.miniGraph",
+          "group": "navigation@1"
+        },
+        {
+          "command": "jjGraphStudio.mini.title.redo",
+          "when": "view == jjGraphStudio.miniGraph",
+          "group": "navigation@2"
+        },
+        {
+          "command": "jjGraphStudio.mini.title.merge",
+          "when": "view == jjGraphStudio.miniGraph",
+          "group": "navigation@3"
+        },
+        {
+          "command": "jjGraphStudio.mini.title.refresh",
+          "when": "view == jjGraphStudio.miniGraph",
+          "group": "navigation@4"
+        }
+      ],
+      "scm/resourceState/context": [
+        {
+          "command": "jjGraphStudio.scm.open",
+          "when": "scmProvider == jjGraphStudio && ((scmResourceGroup == changes && scmResourceState == jjWorkingFile) || (scmResourceGroup == conflicts && scmResourceState == jjConflictFile))",
+          "group": "inline@2"
+        },
+        {
+          "command": "jjGraphStudio.scm.discard",
+          "when": "scmProvider == jjGraphStudio && ((scmResourceGroup == changes && scmResourceState == jjWorkingFile) || (scmResourceGroup == conflicts && scmResourceState == jjConflictFile))",
+          "group": "inline@3"
+        },
+        {
+          "command": "jjGraphStudio.scm.before",
+          "when": "scmProvider == jjGraphStudio && scmResourceGroup == changes && scmResourceState == jjWorkingFile",
+          "group": "inline@4"
+        },
+        {
+          "command": "jjGraphStudio.scm.after",
+          "when": "scmProvider == jjGraphStudio && scmResourceGroup == changes && scmResourceState == jjWorkingFile",
+          "group": "inline@5"
+        },
+        {
+          "command": "jjGraphStudio.scm.diff",
+          "when": "scmProvider == jjGraphStudio && scmResourceGroup == changes && scmResourceState == jjWorkingFile",
+          "group": "navigation"
+        },
+        {
+          "command": "jjGraphStudio.scm.resolve",
+          "when": "scmProvider == jjGraphStudio && scmResourceGroup == conflicts && scmResourceState == jjConflictFile",
+          "group": "inline@1"
+        }
+      ],
+      "scm/resourceGroup/context": [
+        {
+          "command": "jjGraphStudio.scm.openAll",
+          "when": "scmProvider == jjGraphStudio && scmResourceGroup == changes",
+          "group": "inline@1"
+        },
+        {
+          "command": "jjGraphStudio.scm.discardAll",
+          "when": "scmProvider == jjGraphStudio && scmResourceGroup == changes",
+          "group": "inline@2"
+        }
+      ],
+      "editor/context": [
+        {
+          "command": "jjGraphStudio.selection.before",
+          "when": "(editorHasSelection && isInDiffRightEditor && resourceScheme == file && (jjGraphStudio.selectionDiff || diffEditorOriginalUri =~ /^jj-graph-revision:/)) || (!isInDiffLeftEditor && diffEditorOriginalUri =~ /^jj-graph-working-base:/ && diffEditorModifiedUri =~ /^file:/) || (!isInDiffLeftEditor && jjGraphStudio.workingMultiDiff && (activeEditor == multiDiffEditor || inMultiDiffEditor || isEmbeddedDiffEditor))",
+          "group": "2_git@4"
+        },
+        {
+          "command": "jjGraphStudio.selection.after",
+          "when": "(editorHasSelection && isInDiffRightEditor && resourceScheme == file && (jjGraphStudio.selectionDiff || diffEditorOriginalUri =~ /^jj-graph-revision:/)) || (!isInDiffLeftEditor && diffEditorOriginalUri =~ /^jj-graph-working-base:/ && diffEditorModifiedUri =~ /^file:/) || (!isInDiffLeftEditor && jjGraphStudio.workingMultiDiff && (activeEditor == multiDiffEditor || inMultiDiffEditor || isEmbeddedDiffEditor))",
+          "group": "2_git@5"
+        }
+      ],
+      "scm/title": [
+        {
+          "command": "jjGraphStudio.scm.commit",
+          "when": "scmProvider == jjGraphStudio",
+          "group": "navigation@1"
+        },
+        {
+          "command": "jjGraphStudio.scm.describe",
+          "when": "scmProvider == jjGraphStudio",
+          "group": "navigation@2"
+        }
+      ]
+    }
+  },
+  "scripts": {
+    "test": "node --test",
+    "package": "vsce package"
+  },
+  "devDependencies": {
+    "@vscode/vsce": "^3.0.0"
+  },
+  "license": "MIT",
+  "icon": "media/icon.png",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/jj-graph-studio/jj-graph-vscode.git"
+  },
+  "bugs": {
+    "url": "https://github.com/jj-graph-studio/jj-graph-vscode/issues"
+  },
+  "homepage": "https://github.com/jj-graph-studio/jj-graph-vscode#readme"
+}
