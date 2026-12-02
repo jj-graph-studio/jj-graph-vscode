@@ -2,7 +2,7 @@ const vscode=require('vscode');
 const {execFile}=require('node:child_process');
 const {promisify}=require('node:util');
 const {randomBytes}=require('node:crypto');
-const {lanes}=require('./graph');
+const {lanes,graphPaths,workingCopyColor}=require('./graph');
 const {repository}=require('./repository');
 const {runAction,runBatch,writeWithImmutable,connectedDag}=require('./actions');
 const {openCommitDiff}=require('./diff');
@@ -148,37 +148,28 @@ function registerMiniGraph(context,openDescribe,onChanged=()=>{}){
  {dispose(){disposed=true;stop();finishTarget(null);view=null;}});
  return ()=>{generation++;void refresh();};
 }
-function client(){
+function client(graphPaths,workingCopyColor){
  const api=acquireVsCodeApi(),list=document.getElementById('list'),layer=document.getElementById('graph'),canvas=document.getElementById('canvas'),message=document.getElementById('message');
  const palette=['#0085d9','#d9008f','#00d90a','#d98500','#a300d9','#ff0000','#00d9cc','#e138e8','#85d900','#dc5b23','#6f24d6','#ffcc00'];
- const rowHeight=22,laneWidth=14;
+ const rowHeight=22,laneWidth=14,laneInset=18,graphGutter=22;
  let folder=null,dataRows=[],selected=new Set(),anchor=null,pick=null,working=false,highlight=null,drag=null,ignoreClick=0,merge=false;
  const bar=document.getElementById('mode');
  function svg(tag,attrs){const el=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);return el;}
  function render(data){
  dataRows=data;selected=new Set([...selected].filter(id=>data.some(r=>r.id===id)));list.replaceChildren();layer.replaceChildren();
- const width=Math.max(1,...data.map(r=>r.width))*laneWidth+10;
- const x=i=>i*laneWidth+10,y=i=>i*rowHeight+rowHeight/2;
+ const width=Math.max(1,...data.map(r=>r.width))*laneWidth+graphGutter;
+ const x=i=>i*laneWidth+laneInset,y=i=>i*rowHeight+rowHeight/2;
  canvas.style.setProperty('--graph-width',width+'px');
  layer.setAttribute('width',width);layer.setAttribute('height',data.length*rowHeight);
- const paths=[],ends=new Map();
- for(let i=0;i<data.length-1;i++)for(const e of data[i].edges){
- if(e.part!=='bottom')continue;
- const x1=x(e.from),x2=x(e.to),y1=y(i),y2=y(i+1),curved=x1!==x2;
- const command=curved?' C'+x1+' '+(y1+rowHeight*.8)+' '+x2+' '+(y2-rowHeight*.8)+' '+x2+' '+y2:' L'+x2+' '+y2;
- const start=e.color+':'+x1+':'+y1,end=e.color+':'+x2+':'+y2;
- let p=ends.get(start);
- if(p){ends.delete(start);p.d+=command;p.curved=p.curved||curved;}
- else{p={d:'M'+x1+' '+y1+command,color:e.color,curved};paths.push(p);}
- if(!ends.has(end))ends.set(end,p);
- }
+ const paths=graphPaths(data,x,y);
  const color=i=>palette[i%palette.length];
+ const pathColor=p=>p.workingCopy?workingCopyColor:color(p.color);
  const stroke=(p,c,w)=>svg('path',{d:p.d,stroke:c,'stroke-width':w,'stroke-linecap':'round','stroke-linejoin':'round',fill:'none'});
- for(const p of paths.filter(p=>!p.curved))layer.append(stroke(p,color(p.color),2));
- for(const p of paths.filter(p=>p.curved)){layer.append(stroke(p,'var(--vscode-sideBar-background)',4));layer.append(stroke(p,color(p.color),2));}
+ for(const p of paths.filter(p=>!p.curved))layer.append(stroke(p,pathColor(p),2));
+ for(const p of paths.filter(p=>p.curved)){layer.append(stroke(p,'var(--vscode-sideBar-background)',4));layer.append(stroke(p,pathColor(p),2));}
  data.forEach((r,i)=>{
  const cx=x(r.lane),cy=y(i),c=color(r.color);
- if(r.hiddenParents)layer.append(svg('path',{d:'M'+cx+' '+cy+' v9',stroke:c,'stroke-dasharray':'2 2',fill:'none'}));
+ if(r.hiddenParents)layer.append(svg('path',{d:'M'+cx+' '+cy+' v9',stroke:r.current?workingCopyColor:c,'stroke-dasharray':'2 2',fill:'none'}));
  if(r.conflict){
  layer.append(svg('circle',{cx,cy,r:5,fill:'var(--vscode-sideBar-background)'}));
  layer.append(svg('path',{d:'M'+(cx-3.5)+' '+(cy-3.5)+' l7 7 M'+(cx+3.5)+' '+(cy-3.5)+' l-7 7',fill:'none',stroke:'var(--vscode-gitDecoration-conflictingResourceForeground,#f85149)','stroke-width':2,'stroke-linecap':'round'}));
@@ -186,7 +177,7 @@ function client(){
  const node=r.resolvedConflict?'#3fb950':c;
  if(r.current){
  layer.append(svg('circle',{cx,cy,r:7,fill:'var(--vscode-sideBar-background)'}));
- const mark=svg('text',{x:cx,y:cy,'text-anchor':'middle','dominant-baseline':'central','font-size':15,'font-weight':800,fill:node});mark.textContent='@';layer.append(mark);
+ const mark=svg('text',{x:cx,y:cy,'text-anchor':'middle','dominant-baseline':'central','font-size':15,'font-weight':800,fill:r.resolvedConflict?node:workingCopyColor});mark.textContent='@';layer.append(mark);
  }else layer.append(svg('circle',{cx,cy,r:3.5,fill:node,stroke:node,'stroke-width':2}));
  }
  const row=document.createElement('div');row.className='row'+(r.current?' current':'');row.setAttribute('role','listitem');
@@ -268,6 +259,6 @@ function client(){
  api.postMessage({type:'ready'});
 }
 function miniHtml(nonce){
- return '<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'nonce-'+nonce+'\'; script-src \'nonce-'+nonce+'\'"><style nonce="'+nonce+'">html,body{margin:0;padding:0;background:var(--vscode-sideBar-background);color:var(--vscode-sideBar-foreground,var(--vscode-foreground));font-family:var(--vscode-font-family);font-size:var(--vscode-font-size);overflow-x:hidden}#canvas{position:relative;--graph-width:24px}#graph{position:absolute;top:0;left:0;pointer-events:none;overflow:visible}#list{margin:0;padding:0}.row{height:22px;line-height:22px;box-sizing:border-box;padding:0 6px 0 var(--graph-width);display:flex;align-items:center;gap:5px;white-space:nowrap;overflow:hidden}.description{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}.refs{display:flex;flex:0 1 auto;min-width:0;max-width:60%;gap:3px;overflow:hidden;flex-shrink:0}.refs:empty{display:none}.ref{display:inline-flex;flex:0 0 auto;align-items:center;gap:3px;min-width:min-content;max-width:100%;height:17px;padding:0 5px;border-radius:9px;background:var(--ref-color);color:#101010;font-size:11px;font-weight:500;line-height:17px;box-sizing:border-box}.ref svg{flex:none}.ref span{overflow:hidden;text-overflow:ellipsis;min-width:min(6ch,100%);max-width:16ch}.ref.remote{background:transparent;border:1px solid var(--vscode-descriptionForeground);color:var(--vscode-descriptionForeground);font-style:italic}.row:hover{background:var(--vscode-list-hoverBackground)}.row-diff{display:none;flex:none;width:20px;height:20px;padding:2px;align-items:center;justify-content:center;border-radius:3px}.row:hover .row-diff,.row:focus-within .row-diff{display:inline-flex}.row-diff:hover{background:var(--vscode-toolbar-hoverBackground)}.operation-active .row-diff{display:none!important}.row.current .description{font-weight:750}.row.current:not(.selected) .description{color:var(--vscode-foreground)}#message{padding:8px 12px;color:var(--vscode-descriptionForeground);white-space:pre-wrap;overflow-wrap:anywhere}#message[hidden]{display:none}.row{user-select:none;cursor:default}.row.selected{background:var(--vscode-list-activeSelectionBackground);color:var(--vscode-list-activeSelectionForeground)}.row.source{background:rgba(211,153,34,.16);outline:1px solid #d29922;outline-offset:-1px;color:var(--vscode-foreground)}.row.target{background:rgba(55,148,255,.18);outline:1px solid var(--vscode-focusBorder);outline-offset:-1px}.row.abandon{background:rgba(244,67,54,.16);text-decoration:line-through;outline-color:#f48771}#tools,#mode{display:flex;gap:3px;align-items:center;padding:3px 6px;background:var(--vscode-sideBar-background);border-bottom:1px solid var(--vscode-panel-border)}#tools{position:sticky;top:0;z-index:4}#mode{position:sticky;top:0;z-index:3;font-size:11px}#modeText{flex:1}button{font:inherit;color:var(--vscode-foreground);background:transparent;border:0;cursor:pointer;padding:3px 6px}button:hover{background:var(--vscode-toolbar-hoverBackground)}button:disabled{opacity:.45;cursor:default}[hidden]{display:none!important}</style></head><body><div id="mode" hidden><span id="modeText"></span><button id="mergeApply" hidden>Merge</button><button id="cancel">Cancel</button></div><div id="message">Loading JJ history…</div><div id="canvas"><div id="list" role="list"></div><svg id="graph" aria-hidden="true"></svg></div><script nonce="'+nonce+'">('+client.toString()+')();</script></body></html>';
+ return '<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'nonce-'+nonce+'\'; script-src \'nonce-'+nonce+'\'"><style nonce="'+nonce+'">html,body{margin:0;padding:0;background:var(--vscode-sideBar-background);color:var(--vscode-sideBar-foreground,var(--vscode-foreground));font-family:var(--vscode-font-family);font-size:var(--vscode-font-size);overflow-x:hidden}#canvas{position:relative;--graph-width:36px}#graph{position:absolute;top:0;left:0;pointer-events:none;overflow:visible}#list{margin:0;padding:0}.row{height:22px;line-height:22px;box-sizing:border-box;padding:0 6px 0 var(--graph-width);display:flex;align-items:center;gap:5px;white-space:nowrap;overflow:hidden}.description{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}.refs{display:flex;flex:0 1 auto;min-width:0;max-width:60%;gap:3px;overflow:hidden;flex-shrink:0}.refs:empty{display:none}.ref{display:inline-flex;flex:0 0 auto;align-items:center;gap:3px;min-width:min-content;max-width:100%;height:17px;padding:0 5px;border-radius:9px;background:var(--ref-color);color:#101010;font-size:11px;font-weight:500;line-height:17px;box-sizing:border-box}.ref svg{flex:none}.ref span{overflow:hidden;text-overflow:ellipsis;min-width:min(6ch,100%);max-width:16ch}.ref.remote{background:transparent;border:1px solid var(--vscode-descriptionForeground);color:var(--vscode-descriptionForeground);font-style:italic}.row:hover{background:var(--vscode-list-hoverBackground)}.row-diff{display:none;flex:none;width:20px;height:20px;padding:2px;align-items:center;justify-content:center;border-radius:3px}.row:hover .row-diff,.row:focus-within .row-diff{display:inline-flex}.row-diff:hover{background:var(--vscode-toolbar-hoverBackground)}.operation-active .row-diff{display:none!important}.row.current .description{font-weight:750}.row.current:not(.selected) .description{color:var(--vscode-foreground)}#message{padding:8px 12px;color:var(--vscode-descriptionForeground);white-space:pre-wrap;overflow-wrap:anywhere}#message[hidden]{display:none}.row{user-select:none;cursor:default}.row.selected{background:var(--vscode-list-activeSelectionBackground);color:var(--vscode-list-activeSelectionForeground)}.row.source{background:rgba(211,153,34,.16);outline:1px solid #d29922;outline-offset:-1px;color:var(--vscode-foreground)}.row.target{background:rgba(55,148,255,.18);outline:1px solid var(--vscode-focusBorder);outline-offset:-1px}.row.abandon{background:rgba(244,67,54,.16);text-decoration:line-through;outline-color:#f48771}#tools,#mode{display:flex;gap:3px;align-items:center;padding:3px 6px;background:var(--vscode-sideBar-background);border-bottom:1px solid var(--vscode-panel-border)}#tools{position:sticky;top:0;z-index:4}#mode{position:sticky;top:0;z-index:3;font-size:11px}#modeText{flex:1}button{font:inherit;color:var(--vscode-foreground);background:transparent;border:0;cursor:pointer;padding:3px 6px}button:hover{background:var(--vscode-toolbar-hoverBackground)}button:disabled{opacity:.45;cursor:default}[hidden]{display:none!important}</style></head><body><div id="mode" hidden><span id="modeText"></span><button id="mergeApply" hidden>Merge</button><button id="cancel">Cancel</button></div><div id="message">Loading JJ history…</div><div id="canvas"><div id="list" role="list"></div><svg id="graph" aria-hidden="true"></svg></div><script nonce="'+nonce+'">('+client.toString()+')('+graphPaths.toString()+','+JSON.stringify(workingCopyColor)+');</script></body></html>';
 }
 module.exports={registerMiniGraph,parseRows,miniHtml};

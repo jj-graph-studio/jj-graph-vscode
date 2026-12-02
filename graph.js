@@ -15,4 +15,42 @@ function lanes(rows){
  active=after;return {...r,lane,color,edges,width:Math.max(before.length,after.length),hiddenParents:r.parents.filter(id=>!visible.has(id)).length};
  });
 }
-module.exports={lanes};
+const workingCopyColor = 'var(--vscode-descriptionForeground,#808080)';
+
+// This function is embedded in both webview scripts.
+function graphPaths(rows, x, y) {
+  const paths = [];
+  const ends = new Map();
+  for (let i = 0; i < rows.length - 1; i++) {
+    const row = rows[i];
+    const y1 = y(i);
+    const y2 = y(i + 1);
+    const dy = y2 - y1;
+    for (const edge of row.edges) {
+      if (edge.part !== 'bottom') continue;
+      const x1 = x(edge.from);
+      const x2 = x(edge.to);
+      const curved = x1 !== x2;
+      const workingCopy = Boolean(row.current && edge.from === row.lane);
+      const track = workingCopy ? 'working-copy' : edge.color;
+      const command = curved
+        ? ' C'+x1+' '+(y1+dy*.8)+' '+x2+' '+(y2-dy*.8)+' '+x2+' '+y2
+        : ' L'+x2+' '+y2;
+      const start = track+':'+x1+':'+y1;
+      const end = track+':'+x2+':'+y2;
+      let path = ends.get(start);
+      if (path) {
+        ends.delete(start);
+        path.d += command;
+        path.curved ||= curved;
+      } else {
+        path = {d:'M'+x1+' '+y1+command, color:edge.color, workingCopy, curved};
+        paths.push(path);
+      }
+      if (!ends.has(end)) ends.set(end, path);
+    }
+  }
+  return paths;
+}
+
+module.exports={lanes,graphPaths,workingCopyColor};

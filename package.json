@@ -1,7 +1,7 @@
 {
   "name": "jj-graph-studio",
   "displayName": "JJ Graph Studio",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "publisher": "jj-graph-studio",
   "description": "Jujutsu history graph and Source Control mini graph",
   "engines": {
