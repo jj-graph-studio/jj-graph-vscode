@@ -1,7 +1,7 @@
 {
   "name": "jj-graph-studio",
   "displayName": "JJ Graph Studio",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "publisher": "jj-graph-studio",
   "description": "Visual Jujutsu (jj) integration for VS Code with interactive history, drag-and-drop rebase, and native source control.",
   "engines": {
@@ -256,6 +256,16 @@
         "command": "jjGraphStudio.scm.discardAll",
         "title": "Discard All Changes",
         "icon": "$(discard)"
+      },
+      {
+        "command": "jjGraphStudio.scm.track",
+        "title": "Track File",
+        "category": "JJ Graph Studio"
+      },
+      {
+        "command": "jjGraphStudio.scm.untrack",
+        "title": "Untrack File",
+        "category": "JJ Graph Studio"
       }
     ],
     "views": {
@@ -661,6 +671,14 @@
         {
           "command": "jjGraphStudio.scm.discardAll",
           "when": "false"
+        },
+        {
+          "command": "jjGraphStudio.scm.track",
+          "when": "false"
+        },
+        {
+          "command": "jjGraphStudio.scm.untrack",
+          "when": "false"
         }
       ],
       "view/title": [
@@ -688,33 +706,38 @@
       "scm/resourceState/context": [
         {
           "command": "jjGraphStudio.scm.open",
-          "when": "scmProvider == jjGraphStudio && ((scmResourceGroup == changes && scmResourceState == jjWorkingFile) || (scmResourceGroup == conflicts && scmResourceState == jjConflictFile))",
+          "when": "scmProvider == jjGraphStudio && ((scmResourceGroup == changes && (scmResourceState == jjWorkingFile || scmResourceState == jjDeletedFile)) || (scmResourceGroup == conflicts && scmResourceState == jjConflictFile))",
           "group": "inline@2"
         },
         {
           "command": "jjGraphStudio.scm.discard",
-          "when": "scmProvider == jjGraphStudio && ((scmResourceGroup == changes && scmResourceState == jjWorkingFile) || (scmResourceGroup == conflicts && scmResourceState == jjConflictFile))",
+          "when": "scmProvider == jjGraphStudio && ((scmResourceGroup == changes && (scmResourceState == jjWorkingFile || scmResourceState == jjDeletedFile)) || (scmResourceGroup == conflicts && scmResourceState == jjConflictFile))",
           "group": "inline@3"
         },
         {
           "command": "jjGraphStudio.scm.before",
-          "when": "scmProvider == jjGraphStudio && scmResourceGroup == changes && scmResourceState == jjWorkingFile",
+          "when": "scmProvider == jjGraphStudio && scmResourceGroup == changes && (scmResourceState == jjWorkingFile || scmResourceState == jjDeletedFile)",
           "group": "inline@4"
         },
         {
           "command": "jjGraphStudio.scm.after",
-          "when": "scmProvider == jjGraphStudio && scmResourceGroup == changes && scmResourceState == jjWorkingFile",
+          "when": "scmProvider == jjGraphStudio && scmResourceGroup == changes && (scmResourceState == jjWorkingFile || scmResourceState == jjDeletedFile)",
           "group": "inline@5"
         },
         {
           "command": "jjGraphStudio.scm.diff",
-          "when": "scmProvider == jjGraphStudio && scmResourceGroup == changes && scmResourceState == jjWorkingFile",
+          "when": "scmProvider == jjGraphStudio && scmResourceGroup == changes && (scmResourceState == jjWorkingFile || scmResourceState == jjDeletedFile)",
           "group": "navigation"
         },
         {
           "command": "jjGraphStudio.scm.resolve",
           "when": "scmProvider == jjGraphStudio && scmResourceGroup == conflicts && scmResourceState == jjConflictFile",
           "group": "inline@1"
+        },
+        {
+          "command": "jjGraphStudio.scm.untrack",
+          "when": "scmProvider == jjGraphStudio && scmResourceGroup == changes && scmResourceState == jjWorkingFile",
+          "group": "2_tracking@1"
         }
       ],
       "scm/resourceGroup/context": [
@@ -751,6 +774,18 @@
           "command": "jjGraphStudio.scm.describe",
           "when": "scmProvider == jjGraphStudio",
           "group": "navigation@2"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "jjGraphStudio.scm.track",
+          "when": "resourceScheme == file && !explorerResourceIsFolder && isWorkspaceTrusted",
+          "group": "7_jjTracking@1"
+        },
+        {
+          "command": "jjGraphStudio.scm.untrack",
+          "when": "resourceScheme == file && !explorerResourceIsFolder && isWorkspaceTrusted",
+          "group": "7_jjTracking@2"
         }
       ]
     }

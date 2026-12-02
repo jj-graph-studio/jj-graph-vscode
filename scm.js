@@ -1,5 +1,6 @@
 const vscode=require('vscode');
 const path=require('node:path');
+const fs=require('node:fs/promises');
 const {execFile}=require('node:child_process');
 const {promisify}=require('node:util');
 const {safePath,openFileDiff,openCommitDiff}=require('./diff');
@@ -131,6 +132,46 @@ async function displayEntriesFor(model,snapshot,load=readDisplayEntries,now=Date
  model.displayCache=result.error?null:{id:snapshot.id,at:now(),result};
  return result;
 }
+function trackingArgs(kind,p,includeIgnored=false){
+ if(!['track','untrack'].includes(kind)||typeof p!=='string'||!p||p.split('/').some(part=>part==='.jj'||part==='.git'))throw Error('Invalid file tracking action.');
+ return ['file',kind,...(kind==='track'&&includeIgnored?['--include-ignored']:[]),'--','file:'+JSON.stringify(p)];
+}
+async function checkTrackingFile(root,p){
+ const file=safePath(root,p);
+ trackingArgs('track',p);
+ const parent=await fs.realpath(path.dirname(file)),realRoot=await fs.realpath(root);
+ const expected=path.resolve(realRoot,path.dirname(p));
+ if(parent!==expected)throw Error('Cannot change tracking through a symlinked parent directory.');
+ const st=await fs.lstat(file);
+ if(!st.isFile()&&!st.isSymbolicLink())throw Error('Select an existing individual file.');
+}
+async function isTracked(root,p){
+ const raw=await jj(root,['--ignore-working-copy','file','list','-r','@','-T','path ++ "\\x1e"','--','file:'+JSON.stringify(p)]);
+ return raw.split('\x1e').includes(p);
+}
+// Tracking is deliberately separate from restore/squash. Never modify ignore
+// rules or delete a working-copy file on behalf of the user.
+async function changeTracking(kind,p,{tracked,write,confirmIgnored,verify}){
+ const desired=kind==='track';
+ const args=trackingArgs(kind,p);
+ await verify();
+ if(await tracked()===desired)return {changed:false,already:true};
+ let result;
+ try{result=await write(args,verify);}
+ catch(e){
+ if(!desired)throw Error(String(e.stderr||e.message||e)+'\nJJ requires the file to be ignored or excluded from snapshot.auto-track before untracking. No ignore rules were changed.');
+ throw e;
+ }
+ if(result===null)return {changed:false};
+ if(await tracked()===desired)return {changed:true};
+ if(!desired)throw Error('JJ still tracks this file. Check ignore rules and snapshot.auto-track.');
+ if(!await confirmIgnored())return {changed:false};
+ await verify();
+ result=await write(trackingArgs(kind,p,true),verify);
+ if(result===null)return {changed:false};
+ if(!await tracked())throw Error('JJ did not track this file.');
+ return {changed:true};
+}
 function registerScm(context,onChanged=()=>{},openDescribe){
  const models=new Map();let disposed=false,busy=false,queued=false,generation=0,timer;
  const scheme='jj-graph-scm';
@@ -174,7 +215,7 @@ function registerScm(context,onChanged=()=>{},openDescribe){
  const next=new Map(),states=[],conflictStates=[];
  for(const entry of entries){
  const uri=vscode.Uri.file(safePath(root,entry.after||entry.before)).with({scheme});
- const state={resourceUri:uri,contextValue:entry.conflictUnknown?'jjUnknownFile':entry.conflict?'jjConflictFile':'jjWorkingFile',command:{command:entry.conflict?'jjGraphStudio.scm.resolve':'jjGraphStudio.scm.diff',title:entry.conflict?'Resolve in Merge Editor':'Open Changes',arguments:[uri]},decorations:{tooltip:entry.conflict?'Unresolved conflict':labels[entry.status],strikeThrough:!entry.conflict&&entry.status==='D'}};
+ const state={resourceUri:uri,contextValue:entry.conflictUnknown?'jjUnknownFile':entry.conflict?'jjConflictFile':entry.status==='D'?'jjDeletedFile':'jjWorkingFile',command:{command:entry.conflict?'jjGraphStudio.scm.resolve':'jjGraphStudio.scm.diff',title:entry.conflict?'Resolve in Merge Editor':'Open Changes',arguments:[uri]},decorations:{tooltip:entry.conflict?'Unresolved conflict':labels[entry.status],strikeThrough:!entry.conflict&&entry.status==='D'}};
  next.set(uri.toString(),entry);(entry.conflict?conflictStates:states).push(state);
  }
  const dirty=[...new Set([...m.entries.keys(),...next.keys()])].filter(k=>m.entries.get(k)?.status!==next.get(k)?.status||m.entries.get(k)?.conflict!==next.get(k)?.conflict||m.entries.get(k)?.conflictUnknown!==next.get(k)?.conflictUnknown).map(k=>vscode.Uri.parse(k));
@@ -187,6 +228,45 @@ function registerScm(context,onChanged=()=>{},openDescribe){
  function locate(arg){
  const uri=arg?.resourceUri||arg;if(!uri||typeof uri.toString!=='function')return null;
  for(const m of models.values()){const entry=m.entries.get(uri.toString());if(entry)return {m,entry,uri:vscode.Uri.file(safePath(m.root,entry.after||entry.before))};}return null;
+ }
+ async function tracking(kind,arg){
+ if(!vscode.workspace.isTrusted)return;
+ const found=locate(arg),input=arg?.resourceUri||arg;
+ let root,p,model,release,locked=false;
+ try{
+ if(found){
+ if(kind!=='untrack'||found.entry.conflict||found.entry.conflictUnknown||!found.entry.after)return;
+ root=found.m.root;model=found.m;p=found.entry.after;
+ }else{
+ if(input?.scheme!=='file'||!vscode.workspace.getWorkspaceFolder(input))return;
+ root=await repository.root(path.dirname(input.fsPath),true);
+ const parent=await fs.realpath(path.dirname(input.fsPath));
+ p=path.relative(root,path.join(parent,path.basename(input.fsPath))).split(path.sep).join('/');
+ // Reject alias paths which could target a different file.
+ if(path.resolve(input.fsPath)!==path.join(root,p)&&path.resolve(input.fsPath)!==path.join(parent,path.basename(input.fsPath)))throw Error('Invalid file path.');
+ model=models.get(root);
+ }
+ if(model?.working)return;
+ if(model){model.working=true;locked=true;}
+ release=await repository.acquire(root);
+ const checkDirty=()=>{
+ if(vscode.workspace.textDocuments.some(d=>d.isDirty&&d.uri.scheme==='file'&&(()=>{const rel=path.relative(root,d.uri.fsPath);return rel&&!path.isAbsolute(rel)&&rel!=='..'&&!rel.startsWith('..'+path.sep);})()))throw Error('Save or close unsaved files in this repository first.');
+ };
+ await checkTrackingFile(root,p);checkDirty();
+ const snapshot=await readComposer(root),id=snapshot.id;
+ if(found&&found.m.id!==id)throw Error('Working copy changed. Refresh and retry.');
+ const verify=async()=>{
+ await checkTrackingFile(root,p);checkDirty();
+ if((await jj(root,['log','--no-graph','-r','@','-T','commit_id'])).trim()!==id)throw Error('Working copy changed. Refresh and retry.');
+ if((await readConflicts(root,id)).includes(p))throw Error('Resolve this file’s conflict before changing tracking.');
+ if(found){const fresh=await readWorkingEntries(root,id);if(!fresh.some(e=>JSON.stringify(e)===JSON.stringify(found.entry)))throw Error('File change is stale. Refresh and retry.');}
+ };
+ const result=await changeTracking(kind,p,{tracked:()=>isTracked(root,p),write:(args,check)=>writeWithImmutable(a=>jj(root,a),args,check),verify,
+ confirmIgnored:async()=>await vscode.window.showWarningMessage('Track ignored or oversized file '+path.basename(p)+'?',{modal:true,detail:'JJ did not track the file normally. Explicitly including ignored files may add secrets or large files to version history. Continue only if intended.'},'Track Anyway')==='Track Anyway'});
+ if(result.already)vscode.window.showInformationMessage('This file is already '+(kind==='track'?'tracked':'untracked')+' by JJ.');
+ if(result.changed){if(model)model.displayCache=null;onChanged(root);}
+ }catch(e){vscode.window.showErrorMessage('JJ Changes: '+String(e.stderr||e.message||e));}
+ finally{release?.();if(locked)model.working=false;void refresh();}
  }
  async function command(kind,arg){
  const found=locate(arg);if(!found)return;
@@ -295,9 +375,10 @@ function registerScm(context,onChanged=()=>{},openDescribe){
  catch(e){vscode.window.showErrorMessage('JJ Changes: '+String(e.stderr||e.message||e));}
  finally{m.working=false;void refresh();}
  }));
+ for(const kind of ['track','untrack'])context.subscriptions.push(vscode.commands.registerCommand('jjGraphStudio.scm.'+kind,arg=>tracking(kind,arg)));
  for(const kind of ['open','diff','discard','before','after','resolve'])context.subscriptions.push(vscode.commands.registerCommand('jjGraphStudio.scm.'+kind,arg=>command(kind,arg)));
  context.subscriptions.push(vscode.workspace.onDidChangeWorkspaceFolders(()=>void refresh()),vscode.workspace.onDidSaveTextDocument(()=>void refresh()),vscode.workspace.onDidGrantWorkspaceTrust(()=>void refresh()),{dispose(){disposed=true;clearInterval(timer);for(const m of models.values())disposeModel(m);models.clear();}});
  timer=setInterval(()=>{if(!busy)void refresh();},3000);void refresh();
  return ()=>{generation++;for(const m of models.values())m.displayCache=null;void refresh();};
 }
-module.exports={registerScm,readDetails,readEntries,parseEntries,fileArgs,combineConflicts,readConflicts,readDisplayEntries,readComposer,commitWorkingCopy,firstLine,replaceTitle,discardAllFiles,descriptionPreview,syncDescriptionInput,displayEntriesFor};
+module.exports={registerScm,readDetails,readEntries,parseEntries,fileArgs,combineConflicts,readConflicts,readDisplayEntries,readComposer,commitWorkingCopy,firstLine,replaceTitle,discardAllFiles,descriptionPreview,syncDescriptionInput,displayEntriesFor,trackingArgs,changeTracking};
