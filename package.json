@@ -1,9 +1,9 @@
 {
   "name": "jj-graph-studio",
   "displayName": "JJ Graph Studio",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "publisher": "jj-graph-studio",
-  "description": "Jujutsu history graph and Source Control mini graph",
+  "description": "Visual Jujutsu (jj) integration for VS Code with interactive history, drag-and-drop rebase, and native source control.",
   "engines": {
     "vscode": "^1.90.0"
   },
@@ -771,5 +771,13 @@
   "bugs": {
     "url": "https://github.com/jj-graph-studio/jj-graph-vscode/issues"
   },
-  "homepage": "https://github.com/jj-graph-studio/jj-graph-vscode#readme"
+  "homepage": "https://github.com/jj-graph-studio/jj-graph-vscode#readme",
+  "keywords": [
+    "jujutsu",
+    "jj",
+    "source control",
+    "revision graph",
+    "rebase",
+    "split changes"
+  ]
 }
