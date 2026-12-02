@@ -7,13 +7,13 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
       - run: npm install
       - run: npm test
-      - run: npx --yes --package=@vscode/vsce@4.0.2 vsce package --out extension.vsix
+      - run: npx --yes --package=@vscode/vsce@4.1.1 vsce package --out extension.vsix
       - uses: actions/upload-artifact@v4
         with:
           name: extension
@@ -26,10 +26,10 @@ jobs:
       contents: read
       id-token: write
     steps:
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
       - uses: actions/download-artifact@v4
         with:
           name: extension
-      - run: npx --yes --package=@vscode/vsce@4.0.2 vsce publish --oidc --packagePath extension.vsix
+      - run: npx --yes --package=@vscode/vsce@4.1.1 vsce publish --oidc --packagePath extension.vsix
