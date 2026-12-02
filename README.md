@@ -30,6 +30,12 @@ See the working copy, its description, changed files, and conflicts alongside th
 
 ![Rebasing in JJ History, detecting a conflict, and opening the native Merge Editor](docs/demo/conflict-resolution.gif)
 
+### File History and Evolution (experimental)
+
+Right-click a file in Explorer or Changes and choose **File History**. JJ History keeps the revision graph visible, marks matching commits, and opens read-only native file diffs in a preview tab. Navigate with the arrows or load older revisions. This mode follows the exact path, not automatic rename ancestry; merge comparisons are labeled first-parent comparisons.
+
+Right-click a commit in either graph and choose **View Evolution**. Browse predecessor versions, compare snapshots in native diff editors, or split a compatible working-copy change at a saved snapshot. The split requires identical single parents, no conflicts, and no descendants, and checks the resulting contents. Comparisons across rebases are explicitly labeled snapshot comparisons rather than interdiffs.
+
 ### More Tools
 
 - Bookmarks and working-copy indicators in the revision graph.

@@ -19,7 +19,7 @@ function activate(context){
  registerDiff(context);
  const openDescribe=registerDescribe(context);
  const panels=new Map(),panelRefreshers=new Map(),nativePanels=new Map();
- for(const name of ["openDiff","compare","describe","edit","child","before","after","squash","duplicate","rebase","copy","copyMany","bookmark","abandon","refChild","refEdit","refRename","refPush","refTrack","refUntrack","refCopy","refDelete"])context.subscriptions.push(vscode.commands.registerCommand('jjGraphStudio.big.'+name,ctx=>{if(ctx?.webview==='jjGraphStudio'&&typeof ctx.jjBigPanel==='string')return nativePanels.get(ctx.jjBigPanel)?.(name,ctx);}));
+ for(const name of ["openDiff","compare","describe","edit","child","before","after","squash","duplicate","rebase","copy","copyMany","bookmark","abandon","refChild","refEdit","refRename","refPush","refTrack","refUntrack","refCopy","refDelete","evolution"])context.subscriptions.push(vscode.commands.registerCommand('jjGraphStudio.big.'+name,ctx=>{if(ctx?.webview==='jjGraphStudio'&&typeof ctx.jjBigPanel==='string')return nativePanels.get(ctx.jjBigPanel)?.(name,ctx);}));
  let refreshMini=()=>{},refreshScm=()=>{};
  const refreshGraphs=(cwd,origin)=>{refreshScm();refreshMini();for(const refresh of panelRefreshers.values())if(refresh!==origin)void refresh();};
  refreshMini=registerMiniGraph(context,openDescribe,refreshGraphs);
@@ -192,6 +192,7 @@ function activate(context){
  return handleMessage({type:'bookmarkAction',id,name:bookmark,remote,action});
  }
  if(ctx.webviewSection!=='jjBigCommit')return;
+ if(name==='evolution'&&ids.length===1)return vscode.commands.executeCommand('jjGraphStudio.history.evolution',cwd,id);
  if(name==='openDiff'&&ids.length===1)return handleMessage({type:'openDiff',id});
  if(name==='copyMany'&&ids.length>1)return handleMessage({type:'copyChanges',ids});
  if(name==='compare'&&ids.length===2)return handleMessage({type:'batch',action:'compare',ids});

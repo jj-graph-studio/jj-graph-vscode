@@ -1,7 +1,7 @@
 {
   "name": "jj-graph-studio",
   "displayName": "JJ Graph Studio",
-  "version": "1.0.4",
+  "version": "1.1.0",
   "publisher": "jj-graph-studio",
   "description": "Visual Jujutsu (jj) integration for VS Code with interactive history, drag-and-drop rebase, and native source control.",
   "engines": {
@@ -266,6 +266,51 @@
         "command": "jjGraphStudio.scm.untrack",
         "title": "Untrack File",
         "category": "JJ Graph Studio"
+      },
+      {
+        "command": "jjGraphStudio.history.file",
+        "title": "File History",
+        "category": "JJ Graph Studio"
+      },
+      {
+        "command": "jjGraphStudio.history.evolution",
+        "title": "View Evolution",
+        "category": "JJ Graph Studio"
+      },
+      {
+        "command": "jjGraphStudio.big.evolution",
+        "title": "View Evolution",
+        "category": "JJ Graph Studio"
+      },
+      {
+        "command": "jjGraphStudio.mini.evolution",
+        "title": "View Evolution",
+        "category": "JJ Graph Studio"
+      },
+      {
+        "command": "jjGraphStudio.mini.fileDiff",
+        "title": "Open File Diff",
+        "category": "JJ Graph Studio"
+      },
+      {
+        "command": "jjGraphStudio.mini.fileEvolution",
+        "title": "View Evolution",
+        "category": "JJ Graph Studio"
+      },
+      {
+        "command": "jjGraphStudio.mini.evolutionDiff",
+        "title": "Compare with Predecessor",
+        "category": "JJ Graph Studio"
+      },
+      {
+        "command": "jjGraphStudio.mini.evolutionCompare",
+        "title": "Compare with Current",
+        "category": "JJ Graph Studio"
+      },
+      {
+        "command": "jjGraphStudio.mini.evolutionSplit",
+        "title": "Split at This Version…",
+        "category": "JJ Graph Studio"
       }
     ],
     "views": {
@@ -461,6 +506,41 @@
           "command": "jjGraphStudio.big.refDelete",
           "when": "webviewId == jjGraphStudio && webviewSection == jjBigBookmark",
           "group": "4_delete@1"
+        },
+        {
+          "command": "jjGraphStudio.big.evolution",
+          "when": "webviewId == jjGraphStudio && webviewSection == jjBigCommit && jjBigSingle",
+          "group": "3_meta@3"
+        },
+        {
+          "command": "jjGraphStudio.mini.evolution",
+          "when": "webviewId == jjGraphStudio.miniGraph && webviewSection == jjMiniCommit && jjMiniSingle",
+          "group": "3_meta@3"
+        },
+        {
+          "command": "jjGraphStudio.mini.fileDiff",
+          "when": "webviewId == jjGraphStudio.miniGraph && webviewSection == jjMiniFileHistory && jjHistoryHit",
+          "group": "1_view@1"
+        },
+        {
+          "command": "jjGraphStudio.mini.fileEvolution",
+          "when": "webviewId == jjGraphStudio.miniGraph && webviewSection == jjMiniFileHistory",
+          "group": "1_view@2"
+        },
+        {
+          "command": "jjGraphStudio.mini.evolutionDiff",
+          "when": "webviewId == jjGraphStudio.miniGraph && webviewSection == jjMiniEvolution",
+          "group": "1_view@1"
+        },
+        {
+          "command": "jjGraphStudio.mini.evolutionCompare",
+          "when": "webviewId == jjGraphStudio.miniGraph && webviewSection == jjMiniEvolution && jjEvolutionOld",
+          "group": "1_view@2"
+        },
+        {
+          "command": "jjGraphStudio.mini.evolutionSplit",
+          "when": "webviewId == jjGraphStudio.miniGraph && webviewSection == jjMiniEvolution && jjEvolutionOld",
+          "group": "2_edit@1"
         }
       ],
       "commandPalette": [
@@ -679,6 +759,42 @@
         {
           "command": "jjGraphStudio.scm.untrack",
           "when": "false"
+        },
+        {
+          "command": "jjGraphStudio.history.file",
+          "when": "false"
+        },
+        {
+          "command": "jjGraphStudio.history.evolution",
+          "when": "false"
+        },
+        {
+          "command": "jjGraphStudio.big.evolution",
+          "when": "false"
+        },
+        {
+          "command": "jjGraphStudio.mini.evolution",
+          "when": "false"
+        },
+        {
+          "command": "jjGraphStudio.mini.fileDiff",
+          "when": "false"
+        },
+        {
+          "command": "jjGraphStudio.mini.fileEvolution",
+          "when": "false"
+        },
+        {
+          "command": "jjGraphStudio.mini.evolutionDiff",
+          "when": "false"
+        },
+        {
+          "command": "jjGraphStudio.mini.evolutionCompare",
+          "when": "false"
+        },
+        {
+          "command": "jjGraphStudio.mini.evolutionSplit",
+          "when": "false"
         }
       ],
       "view/title": [
@@ -738,6 +854,11 @@
           "command": "jjGraphStudio.scm.untrack",
           "when": "scmProvider == jjGraphStudio && scmResourceGroup == changes && scmResourceState == jjWorkingFile",
           "group": "2_tracking@1"
+        },
+        {
+          "command": "jjGraphStudio.history.file",
+          "when": "scmProvider == jjGraphStudio && scmResourceGroup == changes && (scmResourceState == jjWorkingFile || scmResourceState == jjDeletedFile)",
+          "group": "2_tracking@2"
         }
       ],
       "scm/resourceGroup/context": [
@@ -786,6 +907,11 @@
           "command": "jjGraphStudio.scm.untrack",
           "when": "resourceScheme == file && !explorerResourceIsFolder && isWorkspaceTrusted",
           "group": "7_jjTracking@2"
+        },
+        {
+          "command": "jjGraphStudio.history.file",
+          "when": "resourceScheme == file && !explorerResourceIsFolder && isWorkspaceTrusted",
+          "group": "7_jjTracking@3"
         }
       ]
     }
