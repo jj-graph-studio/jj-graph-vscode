@@ -11,7 +11,10 @@ function lanes(rows){
  if(i===lane){if(incoming)edges.push({from:i,to:i,color,part:'top'});continue;}
  const j=after.findIndex(y=>y.id===x.id);edges.push({from:i,to:i,color:x.color,part:'top'},{from:i,to:j,color:x.color,part:'bottom'});
  }
- for(const id of parents){const j=after.findIndex(x=>x.id===id);edges.push({from:lane,to:j,color:after[j].color,part:'bottom'});}
+ // The first-parent connector belongs to the source branch, even when
+ // its parent already occupies another lane. Secondary merge legs use
+ // their own parent track color. Never recolor a branch at its join.
+ for(const [index,id] of parents.entries()){const j=after.findIndex(x=>x.id===id);edges.push({from:lane,to:j,color:index===0?color:after[j].color,part:'bottom'});}
  active=after;return {...r,lane,color,edges,width:Math.max(before.length,after.length),hiddenParents:r.parents.filter(id=>!visible.has(id)).length};
  });
 }
@@ -53,6 +56,6 @@ function graphPaths(rows, x, y) {
   return paths;
 }
 
-// Shared selection-like warm fills; alpha blends with the active VS Code theme.
-const graphHighlightCss=':root{--jj-graph-highlight:rgba(213,177,79,.30);--jj-graph-highlight-active:rgba(213,177,79,.48);--jj-graph-highlight-label:var(--vscode-editorWarning-foreground,#c6a249)}';
+// Muted honey-gold row fills; separate light-theme tones keep contrast.
+const graphHighlightCss=':root{--jj-graph-highlight:rgba(224,195,106,.24);--jj-graph-highlight-active:rgba(224,195,106,.40);--jj-graph-highlight-label:var(--vscode-editorWarning-foreground,#c6a249)}body.vscode-light,body.vscode-high-contrast-light{--jj-graph-highlight:rgba(183,145,36,.20);--jj-graph-highlight-active:rgba(183,145,36,.34)}';
 module.exports={lanes,graphPaths,workingCopyColor,graphHighlightCss};

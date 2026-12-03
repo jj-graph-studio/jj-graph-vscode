@@ -38,3 +38,34 @@ test('working-copy styling stops at the next row center across expanded details'
     ['M16 153 L16 175', false],
   ]);
 });
+
+test('side branch retains its own color through the joining curve',()=>{
+ const rows=lanes([
+  {id:'main',parents:['base']},
+  {id:'side-tip',parents:['side-middle']},
+  {id:'side-middle',parents:['base']},
+  {id:'base',parents:['root']},
+  {id:'root',parents:[]}
+ ]);
+ const side=rows[2],base=rows[3];
+ assert.notEqual(side.color,base.color);
+ assert.equal(side.color,rows[1].color);
+ const join=side.edges.find(e=>e.part==='bottom'&&e.from===side.lane&&e.to===base.lane);
+ assert.equal(join.color,side.color);
+ const paths=graphPaths(rows,i=>16+i*14,i=>11+i*22);
+ const branch=paths.find(p=>p.color===side.color&&p.d.startsWith('M30 33'));
+ assert.ok(branch.curved);
+ assert.match(branch.d,/^M30 33 L30 55 C.*16 77$/);
+});
+test('merge legs retain separate branch colors at both ends',()=>{
+ const rows=lanes([
+  {id:'merge',parents:['main','side']},
+  {id:'main',parents:['base']},
+  {id:'side',parents:['base']},
+  {id:'base',parents:[]}
+ ]);
+ const outgoing=rows[0].edges.filter(e=>e.part==='bottom');
+ assert.deepEqual(outgoing.map(e=>e.color),[rows[1].color,rows[2].color]);
+ assert.notEqual(rows[1].color,rows[2].color);
+ assert.equal(rows[2].edges.find(e=>e.part==='bottom'&&e.from===rows[2].lane).color,rows[2].color);
+});
