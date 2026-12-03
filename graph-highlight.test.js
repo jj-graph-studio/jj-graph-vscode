@@ -5,8 +5,8 @@ const path=require('node:path');
 const {graphHighlightCss}=require('./graph');
 const read=name=>fs.readFileSync(path.join(__dirname,name),'utf8');
 test('both graphs share warm selection fills',()=>{
- assert.match(graphHighlightCss,/--jj-graph-highlight:#595526/);
- assert.match(graphHighlightCss,/--jj-graph-highlight-active:#716b32/);
+ assert.match(graphHighlightCss,/--jj-graph-highlight:#795726/);
+ assert.match(graphHighlightCss,/--jj-graph-highlight-active:#89632b/);
  assert.ok(read('miniGraph.js').includes("'+graphHighlightCss+'"));
  assert.ok(read('extension.js').includes('${graphHighlightCss}'));
 });

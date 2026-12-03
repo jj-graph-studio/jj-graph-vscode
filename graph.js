@@ -56,6 +56,6 @@ function graphPaths(rows, x, y) {
   return paths;
 }
 
-// User-selected olive gold for dark themes; lighter active and light-theme fills.
-const graphHighlightCss=':root{--jj-graph-highlight:#595526;--jj-graph-highlight-active:#716b32;--jj-graph-highlight-label:#d4ca76}body.vscode-light,body.vscode-high-contrast-light{--jj-graph-highlight:rgba(143,134,40,.24);--jj-graph-highlight-active:rgba(143,134,40,.38);--jj-graph-highlight-label:#70651f}';
+// User-selected soft amber for dark themes; lighter active and light-theme fills.
+const graphHighlightCss=':root{--jj-graph-highlight:#795726;--jj-graph-highlight-active:#89632b;--jj-graph-highlight-label:#e4b56b}body.vscode-light,body.vscode-high-contrast-light{--jj-graph-highlight:rgba(180,111,25,.20);--jj-graph-highlight-active:rgba(180,111,25,.33);--jj-graph-highlight-label:#80501b}';
 module.exports={lanes,graphPaths,workingCopyColor,graphHighlightCss};
