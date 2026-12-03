@@ -69,3 +69,21 @@ test('merge legs retain separate branch colors at both ends',()=>{
  assert.notEqual(rows[1].color,rows[2].color);
  assert.equal(rows[2].edges.find(e=>e.part==='bottom'&&e.from===rows[2].lane).color,rows[2].color);
 });
+
+test('expanded detail rows lengthen a vertical track before a leftward join',()=>{
+ const rows=[{lane:1,edges:[{from:1,to:0,color:1,part:'bottom'}]},{lane:0,edges:[]}];
+ const compact=graphPaths(rows,i=>16+i*14,i=>[11,33][i])[0];
+ const expanded=graphPaths(rows,i=>16+i*14,i=>[11,253][i])[0];
+ assert.match(compact.d,/^M30 11 C30 [\d.]+ 16 [\d.]+ 16 33$/);
+ assert.match(expanded.d,/^M30 11 L30 231 C30 248\.6 16 235\.4 16 253$/);
+ assert.equal(expanded.color,1);
+});
+test('expanded detail rows preserve short rightward forks at their source',()=>{
+ const rows=[{lane:0,edges:[{from:0,to:1,color:1,part:'bottom'}]},{lane:1,edges:[]}];
+ const expanded=graphPaths(rows,i=>16+i*14,i=>[11,253][i])[0];
+ assert.match(expanded.d,/^M16 11 C16 28\.6 30 [\d.]+ 30 33 L30 253$/);
+});
+test('expanded details leave unrelated straight tracks vertical',()=>{
+ const rows=[{lane:0,edges:[{from:0,to:0,color:0,part:'bottom'},{from:1,to:1,color:1,part:'bottom'}]},{lane:0,edges:[]}];
+ assert.deepEqual(graphPaths(rows,i=>16+i*14,i=>[11,253][i]).map(p=>p.d),['M16 11 L16 253','M30 11 L30 253']);
+});

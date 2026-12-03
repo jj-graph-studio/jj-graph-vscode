@@ -36,9 +36,19 @@ function graphPaths(rows, x, y) {
       const curved = x1 !== x2;
       const workingCopy = Boolean(row.current && edge.from === row.lane);
       const track = workingCopy ? 'working-copy' : edge.color;
-      const command = curved
-        ? ' C'+x1+' '+(y1+dy*.8)+' '+x2+' '+(y2-dy*.8)+' '+x2+' '+y2
-        : ' L'+x2+' '+y2;
+      // Keep the bend within one ordinary row, even when an expanded
+      // commit detail panel separates the two node centers. A rightward
+      // fork bends near its source; a leftward join bends near its target.
+      // The remaining distance is a vertical extension, not a stretched S.
+      let command = ' L'+x2+' '+y2;
+      if (curved) {
+        const bend = Math.min(dy, 22);
+        const startY = x2 > x1 ? y1 : y2-bend;
+        const endY = startY+bend;
+        command = (startY > y1 ? ' L'+x1+' '+startY : '')
+          + ' C'+x1+' '+(startY+bend*.8)+' '+x2+' '+(endY-bend*.8)+' '+x2+' '+endY
+          + (endY < y2 ? ' L'+x2+' '+y2 : '');
+      }
       const start = track+':'+x1+':'+y1;
       const end = track+':'+x2+':'+y2;
       let path = ends.get(start);
@@ -56,6 +66,6 @@ function graphPaths(rows, x, y) {
   return paths;
 }
 
-// User-selected soft amber for dark themes; lighter active and light-theme fills.
-const graphHighlightCss=':root{--jj-graph-highlight:#795726;--jj-graph-highlight-active:#89632b;--jj-graph-highlight-label:#e4b56b}body.vscode-light,body.vscode-high-contrast-light{--jj-graph-highlight:rgba(180,111,25,.20);--jj-graph-highlight-active:rgba(180,111,25,.33);--jj-graph-highlight-label:#80501b}';
+// Restore the v1.1.2 theme-aware highlight palette.
+const graphHighlightCss=':root{--jj-graph-highlight:rgba(224,195,106,.24);--jj-graph-highlight-active:rgba(224,195,106,.40);--jj-graph-highlight-label:var(--vscode-editorWarning-foreground,#c6a249)}body.vscode-light,body.vscode-high-contrast-light{--jj-graph-highlight:rgba(183,145,36,.20);--jj-graph-highlight-active:rgba(183,145,36,.34)}';
 module.exports={lanes,graphPaths,workingCopyColor,graphHighlightCss};
