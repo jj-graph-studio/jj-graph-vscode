@@ -53,4 +53,6 @@ function graphPaths(rows, x, y) {
   return paths;
 }
 
-module.exports={lanes,graphPaths,workingCopyColor};
+// Shared selection-like warm fills; alpha blends with the active VS Code theme.
+const graphHighlightCss=':root{--jj-graph-highlight:rgba(213,177,79,.30);--jj-graph-highlight-active:rgba(213,177,79,.48);--jj-graph-highlight-label:var(--vscode-editorWarning-foreground,#c6a249)}';
+module.exports={lanes,graphPaths,workingCopyColor,graphHighlightCss};
