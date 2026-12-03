@@ -8,6 +8,7 @@ const {runAction,runBatch,writeWithImmutable,connectedDag}=require('./actions');
 const {openCommitDiff,safePath}=require('./diff');
 const path=require('node:path');
 const history=require('./history');
+const {fetchBranches}=require('./fetch');
 const run=promisify(execFile);
 const viewId='jjGraphStudio.miniGraph';
 const palette=['#0085d9','#d9008f','#00d90a','#d98500','#a300d9','#ff0000','#00d9cc','#e138e8','#85d900','#dc5b23','#6f24d6','#ffcc00'];
@@ -153,7 +154,8 @@ function registerMiniGraph(context,openDescribe,onChanged=()=>{}){
  const mutating=m.type==='history'||m.type==='dragRebase'||(m.type==='action'&&!['describe','copy'].includes(action))||(m.type==='batch'&&!['compare','copy'].includes(action));
  if(mutating)release=await repository.acquire(cwd);
  let changed=false;
- if(m.type==='history'&&['undo','redo'].includes(action)){changed=(await writeWithImmutable(jj,[action]))!==null;}
+ if(m.type==='fetch'){changed=await fetchBranches(cwd,{alive});}
+ else if(m.type==='history'&&['undo','redo'].includes(action)){changed=(await writeWithImmutable(jj,[action]))!==null;}
  else if(m.type==='openDiff'&&ids.length===1)await openCommitDiff(cwd,ids[0]);
  else if(m.type==='action'&&ids.length===1&&!/^0+$/.test(ids[0])&&['describe','copy','edit','child','before','after','duplicate','bookmark','abandon','squash'].includes(action)){
  if(action==='describe'){
@@ -201,7 +203,7 @@ function registerMiniGraph(context,openDescribe,onChanged=()=>{}){
  await handle(view,{type,action:spec.action,ids,folder:model.folder});
  }));
  }
- for(const action of ['undo','redo','merge','refresh'])context.subscriptions.push(vscode.commands.registerCommand('jjGraphStudio.mini.title.'+action,()=>{if(view?.visible&&ready&&(!historyMode||action==='refresh'))send({type:'titleAction',action});}));
+ for(const action of ['undo','redo','merge','fetch','refresh'])context.subscriptions.push(vscode.commands.registerCommand('jjGraphStudio.mini.title.'+action,()=>{if(view?.visible&&ready&&(!historyMode||action==='refresh'))send({type:'titleAction',action});}));
  const stop=()=>{clearInterval(timer);timer=undefined;};
  const start=()=>{stop();if(view?.visible){void refresh();timer=setInterval(()=>{if(!busy)void refresh();},3000);}};
  const provider={resolveWebviewView(v){
@@ -318,7 +320,7 @@ function client(graphPaths,workingCopyColor){
  document.addEventListener('pointercancel',clearDrag);window.addEventListener('blur',clearDrag);
  document.getElementById('cancel').onclick=()=>{if(pick){pick=null;api.postMessage({type:'cancel'});}merge=false;paint();};
  document.getElementById('mergeApply').onclick=()=>{merge=false;send('batch','merge');};
- function titleAction(action){if(historyState&&action!=='refresh')return;if(action==='refresh'){api.postMessage({type:'refresh'});return;}if(working)return;if(action==='merge'){merge=!merge;selected.clear();paint();}else if(['undo','redo'].includes(action))send('history',action,[]);}
+ function titleAction(action){if(historyState&&action!=='refresh')return;if(action==='refresh'){api.postMessage({type:'refresh'});return;}if(working)return;if(action==='fetch'){if(!pick&&!merge&&!drag)send('fetch',null,[]);return;}if(action==='merge'){merge=!merge;selected.clear();paint();}else if(['undo','redo'].includes(action))send('history',action,[]);}
  const historyBar=document.getElementById('fileHistory');
  function historyNavigate(step){
  if(working||!historyState)return;

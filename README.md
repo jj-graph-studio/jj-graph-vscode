@@ -39,6 +39,7 @@ Right-click a commit in either graph and choose **View Evolution**. Browse prede
 ### More Tools
 
 - Bookmarks and working-copy indicators in the revision graph.
+- Selective Fetch from either graph: choose a remote, list its live branches, and select one or more to fetch. Requires Git CLI for branch discovery; JJ performs the actual fetch. Push remains per bookmark.
 - Native single-file and multi-file diffs.
 - Edit, describe, new, rebase, squash, duplicate, merge, abandon, undo and redo.
 - Immediate refresh after operations, with periodic refresh while idle.

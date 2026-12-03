@@ -1,7 +1,7 @@
 {
   "name": "jj-graph-studio",
   "displayName": "JJ Graph Studio",
-  "version": "1.1.7",
+  "version": "1.2.0",
   "publisher": "jj-graph-studio",
   "description": "Visual Jujutsu (jj) integration for VS Code with interactive history, drag-and-drop rebase, and native source control.",
   "engines": {
@@ -311,6 +311,11 @@
         "command": "jjGraphStudio.mini.evolutionSplit",
         "title": "Split at This Version…",
         "category": "JJ Graph Studio"
+      },
+      {
+        "command": "jjGraphStudio.mini.title.fetch",
+        "title": "Fetch…",
+        "icon": "$(cloud-download)"
       }
     ],
     "views": {
@@ -814,9 +819,14 @@
           "group": "navigation@3"
         },
         {
-          "command": "jjGraphStudio.mini.title.refresh",
+          "command": "jjGraphStudio.mini.title.fetch",
           "when": "view == jjGraphStudio.miniGraph",
           "group": "navigation@4"
+        },
+        {
+          "command": "jjGraphStudio.mini.title.refresh",
+          "when": "view == jjGraphStudio.miniGraph",
+          "group": "navigation@5"
         }
       ],
       "scm/resourceState/context": [
