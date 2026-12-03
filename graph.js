@@ -56,6 +56,6 @@ function graphPaths(rows, x, y) {
   return paths;
 }
 
-// Muted honey-gold row fills; separate light-theme tones keep contrast.
-const graphHighlightCss=':root{--jj-graph-highlight:rgba(224,195,106,.24);--jj-graph-highlight-active:rgba(224,195,106,.40);--jj-graph-highlight-label:var(--vscode-editorWarning-foreground,#c6a249)}body.vscode-light,body.vscode-high-contrast-light{--jj-graph-highlight:rgba(183,145,36,.20);--jj-graph-highlight-active:rgba(183,145,36,.34)}';
+// User-selected olive gold for dark themes; lighter active and light-theme fills.
+const graphHighlightCss=':root{--jj-graph-highlight:#595526;--jj-graph-highlight-active:#716b32;--jj-graph-highlight-label:#d4ca76}body.vscode-light,body.vscode-high-contrast-light{--jj-graph-highlight:rgba(143,134,40,.24);--jj-graph-highlight-active:rgba(143,134,40,.38);--jj-graph-highlight-label:#70651f}';
 module.exports={lanes,graphPaths,workingCopyColor,graphHighlightCss};
