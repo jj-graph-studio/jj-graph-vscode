@@ -1,7 +1,7 @@
 {
   "name": "jj-graph-studio",
   "displayName": "JJ Graph Studio",
-  "version": "1.1.5",
+  "version": "1.1.6",
   "publisher": "jj-graph-studio",
   "description": "Visual Jujutsu (jj) integration for VS Code with interactive history, drag-and-drop rebase, and native source control.",
   "engines": {

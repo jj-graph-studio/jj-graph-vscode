@@ -68,4 +68,7 @@ function graphPaths(rows, x, y) {
 
 // Restore the v1.1.2 theme-aware highlight palette.
 const graphHighlightCss=':root{--jj-graph-highlight:rgba(224,195,106,.24);--jj-graph-highlight-active:rgba(224,195,106,.40);--jj-graph-highlight-label:var(--vscode-editorWarning-foreground,#c6a249)}body.vscode-light,body.vscode-high-contrast-light{--jj-graph-highlight:rgba(183,145,36,.20);--jj-graph-highlight-active:rgba(183,145,36,.34)}';
-module.exports={lanes,graphPaths,workingCopyColor,graphHighlightCss};
+// File History uses a lighter annotation fill and a stronger accent, separate
+// from the v1.1.2 operation-selection palette.
+const fileHistoryCss=':root{--jj-file-history-fill:rgba(214,168,50,.12);--jj-file-history-active:rgba(214,168,50,.25);--jj-file-history-accent:#d6a832}body.vscode-light,body.vscode-high-contrast-light{--jj-file-history-fill:rgba(170,121,0,.10);--jj-file-history-active:rgba(170,121,0,.20);--jj-file-history-accent:#996900}';
+module.exports={lanes,graphPaths,workingCopyColor,graphHighlightCss,fileHistoryCss};
