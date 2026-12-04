@@ -46,3 +46,12 @@ test('both graph toolbars share fetch workflow',()=>{
  assert.ok(mini.includes("send('fetch',null,[])")&&mini.includes('await fetchBranches(cwd'));
  assert.ok(p.contributes.menus['view/title'].some(m=>m.command==='jjGraphStudio.mini.title.fetch'));
 });
+
+test('large and compact graph toolbars use the same action order',()=>{
+ const big=fs.readFileSync('extension.js','utf8'),p=JSON.parse(fs.readFileSync('package.json','utf8'));
+ const expected=['undo','redo','merge','fetch','refresh'];
+ const toolbar=big.match(/<div class="history-tools">([\s\S]*?)<\/div>/)[1];
+ assert.deepEqual([...toolbar.matchAll(/<button id="([^"]+)"/g)].map(m=>m[1]),expected);
+ const mini=p.contributes.menus['view/title'].filter(m=>m.command.startsWith('jjGraphStudio.mini.title.')).sort((a,b)=>Number(a.group.split('@')[1])-Number(b.group.split('@')[1]));
+ assert.deepEqual(mini.map(m=>m.command.split('.').pop()),expected);
+});
