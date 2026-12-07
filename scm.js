@@ -6,6 +6,7 @@ const {promisify}=require('node:util');
 const {safePath,openFileDiff,openCommitDiff}=require('./diff');
 const {writeWithImmutable}=require('./actions');
 const {repository}=require('./repository');
+const {labels,decorationSpec,changedKeys}=require('./decorations');
 const run=promisify(execFile);
 const valid=id=>typeof id==='string'&&/^[a-f0-9]{40,64}$/.test(id);
 const jj=async(root,args,interactive=false)=>(await run('jj',['--no-pager','--color=never',...args],{cwd:root,maxBuffer:16*1024*1024,...(interactive?{}:{timeout:20000})})).stdout;
@@ -178,14 +179,21 @@ function registerScm(context,onChanged=()=>{},openDescribe){
  const changed=new vscode.EventEmitter();
  const output=vscode.window.createOutputChannel('JJ Graph SCM');context.subscriptions.push(output);
  function report(m,error){if(m.lastError!==error){m.lastError=error;if(error)output.appendLine('['+m.root+'] '+error);}}
- const labels={A:'Added',M:'Modified',D:'Deleted',R:'Renamed',C:'Copied'};
- const colors={A:'added',M:'modified',D:'deleted',R:'renamed',C:'added'};
+ const explorerEnabled=()=>vscode.workspace.getConfiguration('jjGraphStudio').get('explorerDecorations',true);
  const decorationProvider={onDidChangeFileDecorations:changed.event,provideFileDecoration(uri){
- if(uri.scheme!==scheme)return;
- for(const m of models.values()){const entry=m.entries.get(uri.toString());if(entry)return {badge:entry.conflict?'!':entry.conflictUnknown?'?':entry.status,tooltip:entry.conflict?'Unresolved conflict':entry.conflictUnknown?'Conflict status unavailable':labels[entry.status],color:new vscode.ThemeColor(entry.conflict?'gitDecoration.conflictingResourceForeground':'gitDecoration.'+colors[entry.status]+'ResourceForeground')};}
+ if(!vscode.workspace.isTrusted)return;
+ const explorer=uri.scheme==='file'||uri.scheme==='vscode-remote';
+ if(uri.scheme!==scheme&&(!explorer||!explorerEnabled()))return;
+ for(const m of models.values()){
+ const entry=(explorer?m.explorerEntries:m.entries).get(uri.toString());
+ const spec=decorationSpec(entry,explorer);
+ if(spec)return {...spec,color:new vscode.ThemeColor(spec.color)};
+ }
  }};
- context.subscriptions.push(changed,vscode.window.registerFileDecorationProvider(decorationProvider));
- const disposeModel=m=>{const uris=[...m.entries.keys()].map(s=>vscode.Uri.parse(s));m.entries.clear();m.scm.dispose();if(uris.length)changed.fire(uris);};
+ context.subscriptions.push(changed,vscode.window.registerFileDecorationProvider(decorationProvider),
+ vscode.workspace.onDidChangeConfiguration(e=>{if(e.affectsConfiguration('jjGraphStudio.explorerDecorations'))changed.fire(undefined);}));
+ const clearExplorer=m=>{const uris=[...m.explorerEntries.keys()].map(s=>vscode.Uri.parse(s));m.explorerEntries.clear();if(uris.length)changed.fire(uris);};
+ const disposeModel=m=>{const uris=[...m.entries.keys(),...m.explorerEntries.keys()].map(s=>vscode.Uri.parse(s));m.entries.clear();m.explorerEntries.clear();m.scm.dispose();if(uris.length)changed.fire(uris);};
  async function refresh(){
  if(disposed||!vscode.workspace.isTrusted)return;
  if(busy){queued=true;return;}
@@ -201,7 +209,7 @@ function registerScm(context,onChanged=()=>{},openDescribe){
  scm.acceptInputCommand={command:'jjGraphStudio.scm.commit',title:'Commit',arguments:[root]};
  const conflicts=scm.createResourceGroup('conflicts','Conflicts');conflicts.hideWhenEmpty=true;
  const group=scm.createResourceGroup('changes','Changes');group.hideWhenEmpty=false;
- m={root,scm,group,conflicts,entries:new Map(),id:null,snapshot:null,drafts:new Map(),working:false};models.set(root,m);}
+ m={root,scm,group,conflicts,entries:new Map(),explorerEntries:new Map(),id:null,snapshot:null,drafts:new Map(),working:false};models.set(root,m);}
  if(m.working)continue;
  try{
  const snapshot=await readComposer(root),id=snapshot.id;
@@ -211,16 +219,19 @@ function registerScm(context,onChanged=()=>{},openDescribe){
  const entryKey=JSON.stringify(entries);
  syncDescriptionInput(m,snapshot);
  m.snapshot=snapshot;m.id=id;
- if(m.entryKey===entryKey)continue;
- const next=new Map(),states=[],conflictStates=[];
+ if(m.entryKey===entryKey&&m.explorerEntries.size===m.entries.size)continue;
+ const next=new Map(),nextExplorer=new Map(),states=[],conflictStates=[];
  for(const entry of entries){
- const uri=vscode.Uri.file(safePath(root,entry.after||entry.before)).with({scheme});
+ const realUri=vscode.Uri.file(safePath(root,entry.after||entry.before));
+ const explorerUri=folder.uri.scheme==='vscode-remote'?realUri.with({scheme:folder.uri.scheme,authority:folder.uri.authority}):realUri;
+ const uri=realUri.with({scheme});
+ nextExplorer.set(explorerUri.toString(),entry);
  const state={resourceUri:uri,contextValue:entry.conflictUnknown?'jjUnknownFile':entry.conflict?'jjConflictFile':entry.status==='D'?'jjDeletedFile':'jjWorkingFile',command:{command:entry.conflict?'jjGraphStudio.scm.resolve':'jjGraphStudio.scm.diff',title:entry.conflict?'Resolve in Merge Editor':'Open Changes',arguments:[uri]},decorations:{tooltip:entry.conflict?'Unresolved conflict':labels[entry.status],strikeThrough:!entry.conflict&&entry.status==='D'}};
  next.set(uri.toString(),entry);(entry.conflict?conflictStates:states).push(state);
  }
- const dirty=[...new Set([...m.entries.keys(),...next.keys()])].filter(k=>m.entries.get(k)?.status!==next.get(k)?.status||m.entries.get(k)?.conflict!==next.get(k)?.conflict||m.entries.get(k)?.conflictUnknown!==next.get(k)?.conflictUnknown).map(k=>vscode.Uri.parse(k));
- m.entryKey=entryKey;m.entries=next;m.conflicts.resourceStates=conflictStates;m.group.resourceStates=states;m.scm.count=states.length+conflictStates.length;if(dirty.length)changed.fire(dirty);
- }catch(e){if(revision===generation&&!m.working&&!disposed){m.id=null;m.displayCache=null;repository.invalidate(folder.uri.fsPath);m.scm.inputBox.enabled=false;report(m,String(e.stderr||e.message||e));m.group.label='Changes (refresh failed)';}}
+ const dirty=[...changedKeys(m.entries,next),...changedKeys(m.explorerEntries,nextExplorer)].map(k=>vscode.Uri.parse(k));
+ m.entryKey=entryKey;m.entries=next;m.explorerEntries=nextExplorer;m.conflicts.resourceStates=conflictStates;m.group.resourceStates=states;m.scm.count=states.length+conflictStates.length;if(dirty.length)changed.fire(dirty);
+ }catch(e){if(revision===generation&&!m.working&&!disposed){m.id=null;m.displayCache=null;clearExplorer(m);repository.invalidate(folder.uri.fsPath);m.scm.inputBox.enabled=false;report(m,String(e.stderr||e.message||e));m.group.label='Changes (refresh failed)';}}
  }
  for(const [root,m] of models)if(revision===generation&&!roots.has(root)&&!m.working){disposeModel(m);models.delete(root);}
  }finally{busy=false;if(queued&&!disposed){queued=false;void refresh();}}
