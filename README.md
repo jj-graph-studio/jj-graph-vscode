@@ -41,6 +41,7 @@ Right-click a commit in either graph and choose **View Evolution**. Browse prede
 - Bookmarks and working-copy indicators in the revision graph.
 - Selective Fetch from either graph: choose a remote, list its live branches, and select one or more to fetch. Requires Git CLI for branch discovery; JJ performs the actual fetch. Push remains per bookmark.
 - Native single-file and multi-file diffs.
+- Native editor gutter change indicators and inline Quick Diff against the JJ working-copy parent, including unsaved edits to tracked files. Multi-parent working copies and unresolved conflicts are excluded. Toggle with `jjGraphStudio.editorChangeDecorations`.
 - Native Explorer file status badges and colors from JJ working-copy changes, independent of the built-in Git repository view. Toggle with `jjGraphStudio.explorerDecorations` if another provider supplies decorations.
 - Edit, describe, new, rebase, squash, duplicate, merge, abandon, undo and redo.
 - Immediate refresh after operations, with periodic refresh while idle.

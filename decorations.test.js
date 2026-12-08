@@ -28,7 +28,7 @@ test('SCM shares the existing refresh data with Explorer decorations and clears 
  assert.ok(scm.includes('nextExplorer.set(explorerUri.toString(),entry)'));
  assert.ok(scm.includes('changedKeys(m.explorerEntries,nextExplorer)'));
  assert.ok(scm.includes('clearExplorer(m);repository.invalidate'));
- assert.ok(scm.includes('m.explorerEntries.clear();m.scm.dispose()'));
+ assert.ok(scm.includes('m.explorerEntries.clear();quickDiff.remove(m.quickDiff);m.scm.dispose()'));
  const pkg=JSON.parse(fs.readFileSync(path.join(__dirname,'package.json'),'utf8'));
  const groups=[pkg.contributes.configuration].flat();
  assert.ok(groups.some(g=>g.properties?.['jjGraphStudio.explorerDecorations']?.default===true));

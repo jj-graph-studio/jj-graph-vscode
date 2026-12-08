@@ -1,7 +1,7 @@
 {
   "name": "jj-graph-studio",
   "displayName": "JJ Graph Studio",
-  "version": "1.2.2",
+  "version": "1.2.3",
   "publisher": "jj-graph-studio",
   "description": "Visual Jujutsu (jj) integration for VS Code with interactive history, drag-and-drop rebase, and native source control.",
   "engines": {
@@ -932,6 +932,11 @@
           "type": "boolean",
           "default": true,
           "description": "Show JJ working-copy file status badges and colors in the Explorer and other VS Code file decorations. Disable if you prefer another source control provider's decorations."
+        },
+        "jjGraphStudio.editorChangeDecorations": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show native editor gutter change indicators and inline Quick Diff using the JJ working-copy parent. Multi-parent working copies and unresolved conflicts are excluded."
         }
       }
     }

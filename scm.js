@@ -7,6 +7,7 @@ const {safePath,openFileDiff,openCommitDiff}=require('./diff');
 const {writeWithImmutable}=require('./actions');
 const {repository}=require('./repository');
 const {labels,decorationSpec,changedKeys}=require('./decorations');
+const {createQuickDiff}=require('./quickDiff');
 const run=promisify(execFile);
 const valid=id=>typeof id==='string'&&/^[a-f0-9]{40,64}$/.test(id);
 const jj=async(root,args,interactive=false)=>(await run('jj',['--no-pager','--color=never',...args],{cwd:root,maxBuffer:16*1024*1024,...(interactive?{}:{timeout:20000})})).stdout;
@@ -75,10 +76,12 @@ function discardAllFiles(root,entries){
  return {count:ordinary.length,args:paths.map(p=>'file:'+JSON.stringify(p))};
 }
 async function readComposer(root,ignoreWorkingCopy=false){
- const raw=await jj(root,[...(ignoreWorkingCopy?['--ignore-working-copy']:[]),'log','--no-graph','-r','@','-T','commit_id ++ "\\x1f" ++ change_id ++ "\\x1f" ++ if(conflict, "1", "0") ++ "\\x1f" ++ description']);
- const [id,change,conflict,...desc]=raw.split('\x1f');
+ const raw=await jj(root,[...(ignoreWorkingCopy?['--ignore-working-copy']:[]),'log','--no-graph','-r','@','-T','commit_id ++ "\\x1f" ++ change_id ++ "\\x1f" ++ if(conflict, "1", "0") ++ "\\x1f" ++ parents.map(|p| p.commit_id()).join(" ") ++ "\\x1f" ++ description']);
+ const [id,change,conflict,parentList,...desc]=raw.split('\x1f');
+ const parents=(parentList||'').split(' ').filter(Boolean);
+ if(!parents.every(valid))throw Error('Could not identify working-copy parents.');
  if(!valid(id)||!change||!['0','1'].includes(conflict))throw Error('Could not identify working copy.');
- return {id,change,conflict:conflict==='1',description:desc.join('\x1f')};
+ return {id,change,conflict:conflict==='1',parents,description:desc.join('\x1f')};
 }
 async function commitWorkingCopy(cwd,expected,message){
  if(!vscode.workspace.isTrusted||!expected||!valid(expected.id)||typeof message!=='string'||!message.trim())throw Error('Enter a description for the current change first.');
@@ -175,6 +178,7 @@ async function changeTracking(kind,p,{tracked,write,confirmIgnored,verify}){
 }
 function registerScm(context,onChanged=()=>{},openDescribe){
  const models=new Map();let disposed=false,busy=false,queued=false,generation=0,timer;
+ const quickDiff=createQuickDiff(vscode,context,{jj,safePath});
  const scheme='jj-graph-scm';
  const changed=new vscode.EventEmitter();
  const output=vscode.window.createOutputChannel('JJ Graph SCM');context.subscriptions.push(output);
@@ -193,7 +197,7 @@ function registerScm(context,onChanged=()=>{},openDescribe){
  context.subscriptions.push(changed,vscode.window.registerFileDecorationProvider(decorationProvider),
  vscode.workspace.onDidChangeConfiguration(e=>{if(e.affectsConfiguration('jjGraphStudio.explorerDecorations'))changed.fire(undefined);}));
  const clearExplorer=m=>{const uris=[...m.explorerEntries.keys()].map(s=>vscode.Uri.parse(s));m.explorerEntries.clear();if(uris.length)changed.fire(uris);};
- const disposeModel=m=>{const uris=[...m.entries.keys(),...m.explorerEntries.keys()].map(s=>vscode.Uri.parse(s));m.entries.clear();m.explorerEntries.clear();m.scm.dispose();if(uris.length)changed.fire(uris);};
+ const disposeModel=m=>{const uris=[...m.entries.keys(),...m.explorerEntries.keys()].map(s=>vscode.Uri.parse(s));m.entries.clear();m.explorerEntries.clear();quickDiff.remove(m.quickDiff);m.scm.dispose();if(uris.length)changed.fire(uris);};
  async function refresh(){
  if(disposed||!vscode.workspace.isTrusted)return;
  if(busy){queued=true;return;}
@@ -209,7 +213,7 @@ function registerScm(context,onChanged=()=>{},openDescribe){
  scm.acceptInputCommand={command:'jjGraphStudio.scm.commit',title:'Commit',arguments:[root]};
  const conflicts=scm.createResourceGroup('conflicts','Conflicts');conflicts.hideWhenEmpty=true;
  const group=scm.createResourceGroup('changes','Changes');group.hideWhenEmpty=false;
- m={root,scm,group,conflicts,entries:new Map(),explorerEntries:new Map(),id:null,snapshot:null,drafts:new Map(),working:false};models.set(root,m);}
+ m={root,scm,group,conflicts,quickDiff:quickDiff.attach(root,folder.uri,scm),entries:new Map(),explorerEntries:new Map(),id:null,snapshot:null,drafts:new Map(),working:false};models.set(root,m);}
  if(m.working)continue;
  try{
  const snapshot=await readComposer(root),id=snapshot.id;
@@ -219,6 +223,7 @@ function registerScm(context,onChanged=()=>{},openDescribe){
  const entryKey=JSON.stringify(entries);
  syncDescriptionInput(m,snapshot);
  m.snapshot=snapshot;m.id=id;
+ quickDiff.update(m.quickDiff,snapshot,entries);
  if(m.entryKey===entryKey&&m.explorerEntries.size===m.entries.size)continue;
  const next=new Map(),nextExplorer=new Map(),states=[],conflictStates=[];
  for(const entry of entries){
@@ -231,7 +236,7 @@ function registerScm(context,onChanged=()=>{},openDescribe){
  }
  const dirty=[...changedKeys(m.entries,next),...changedKeys(m.explorerEntries,nextExplorer)].map(k=>vscode.Uri.parse(k));
  m.entryKey=entryKey;m.entries=next;m.explorerEntries=nextExplorer;m.conflicts.resourceStates=conflictStates;m.group.resourceStates=states;m.scm.count=states.length+conflictStates.length;if(dirty.length)changed.fire(dirty);
- }catch(e){if(revision===generation&&!m.working&&!disposed){m.id=null;m.displayCache=null;clearExplorer(m);repository.invalidate(folder.uri.fsPath);m.scm.inputBox.enabled=false;report(m,String(e.stderr||e.message||e));m.group.label='Changes (refresh failed)';}}
+ }catch(e){if(revision===generation&&!m.working&&!disposed){m.id=null;m.displayCache=null;quickDiff.update(m.quickDiff,null,[]);clearExplorer(m);repository.invalidate(folder.uri.fsPath);m.scm.inputBox.enabled=false;report(m,String(e.stderr||e.message||e));m.group.label='Changes (refresh failed)';}}
  }
  for(const [root,m] of models)if(revision===generation&&!roots.has(root)&&!m.working){disposeModel(m);models.delete(root);}
  }finally{busy=false;if(queued&&!disposed){queued=false;void refresh();}}
