@@ -84,6 +84,6 @@ The project's own contributions are offered under the [MIT License](LICENSE), to
 
 ## Development
 
-Run `npm install`, `npm test`, and press F5. Run `npm run package -- --allow-missing-repository` to build a VSIX. Install via Extensions > Install from VSIX. The GitHub Actions build uploads a VSIX artifact on success.
+Run `npm install`, `npm run typecheck`, `npm test`, and press F5. Run `npm run package -- --allow-missing-repository` to build a VSIX. Install via Extensions > Install from VSIX. The GitHub Actions build uploads a VSIX artifact on success.
 
 JJ CLI compatibility, platform-specific behavior, and graphical integration still need broader real-world verification. Automated tests do not cover every possible repository state.

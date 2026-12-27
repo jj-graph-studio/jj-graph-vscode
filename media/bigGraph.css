@@ -1,0 +1,794 @@
+body {
+  padding: 0;
+  margin: 0;
+  color: var(--vscode-foreground);
+  background: var(--vscode-editor-background);
+  font-family: var(--vscode-font-family);
+  font-size: 13px;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+header {
+  display: flex;
+  gap: 6px;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--vscode-panel-border);
+  align-items: center;
+}
+
+header strong {
+  font-weight: 500;
+}
+
+.history-tools {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.history-tools button,
+#settings {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  flex: none;
+  background: transparent;
+  color: var(--vscode-icon-foreground, var(--vscode-foreground));
+  border-radius: 4px;
+}
+
+.history-tools button:hover,
+#settings:hover {
+  background: var(--vscode-toolbar-hoverBackground);
+}
+
+.history-tools button:focus-visible,
+#settings:focus-visible {
+  outline: 1px solid var(--vscode-focusBorder);
+}
+
+input {
+  flex: 1;
+  min-width: 80px;
+  background: var(--vscode-input-background);
+  color: var(--vscode-input-foreground);
+  border: 1px solid var(--vscode-input-border, transparent);
+  padding: 3px 6px;
+  height: 24px;
+  box-sizing: border-box;
+}
+
+button {
+  background: var(--vscode-button-secondaryBackground);
+  color: var(--vscode-button-secondaryForeground);
+  border: 0;
+  padding: 4px 10px;
+  cursor: pointer;
+}
+
+button:hover {
+  background: var(--vscode-button-secondaryHoverBackground);
+}
+
+#count {
+  color: var(--vscode-descriptionForeground);
+  font-size: 12px;
+}
+
+main {
+  overflow: auto;
+  flex: 1;
+  position: relative;
+}
+
+#graphLayer {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  overflow: visible;
+  z-index: 0;
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+  white-space: nowrap;
+  table-layout: auto;
+  --graph-width: 54px;
+}
+
+th {
+  position: sticky;
+  top: 0;
+  background: var(--vscode-sideBar-background);
+  text-align: left;
+  z-index: 2;
+  font-weight: 600;
+  border-bottom: 1px solid var(--vscode-panel-border);
+}
+
+th,
+td {
+  padding: 0 6px;
+  height: 22px;
+  line-height: 22px;
+}
+
+th:first-child {
+  padding: 0 6px 0 8px;
+  box-sizing: border-box;
+  width: var(--graph-width);
+  min-width: var(--graph-width);
+}
+
+td:first-child {
+  padding: 0;
+  box-sizing: border-box;
+  width: var(--graph-width);
+  min-width: var(--graph-width);
+}
+
+/* Intrinsic spacer prevents Chromium table-layout from collapsing empty graph cells below --graph-width. */
+.graph-spacer {
+  display: block;
+  width: var(--graph-width);
+  height: 0;
+  pointer-events: none;
+}
+
+td:nth-child(2) {
+  width: 100%;
+}
+
+tr.current .commit-description {
+  font-weight: 750;
+}
+
+tr.current:not(.selected) .commit-description {
+  color: var(--vscode-foreground);
+}
+
+td:nth-child(n + 3) {
+  color: var(--vscode-descriptionForeground);
+  font-size: 12px;
+}
+
+td:nth-child(n + 5) {
+  font-family: var(--vscode-editor-font-family);
+  font-size: 11px;
+}
+
+tbody tr {
+  user-select: none;
+}
+
+tbody tr:hover {
+  background: var(--vscode-list-hoverBackground);
+}
+
+tbody tr.selected,
+tbody tr.selected:hover {
+  background: var(--vscode-list-activeSelectionBackground);
+  color: var(--vscode-list-activeSelectionForeground);
+}
+
+tr.selected td {
+  color: inherit;
+}
+
+tbody:not(:focus-within) tr.selected {
+  background: var(--vscode-list-inactiveSelectionBackground, var(--vscode-list-activeSelectionBackground));
+  color: var(--vscode-list-inactiveSelectionForeground, var(--vscode-foreground));
+}
+
+tbody.squash-mode tr.selected {
+  background: transparent;
+  color: var(--vscode-foreground);
+}
+
+tr:focus-visible {
+  outline: 1px solid var(--vscode-focusBorder);
+  outline-offset: -1px;
+}
+
+small {
+  display: inline-block;
+  line-height: 15px;
+  font-size: 11px;
+  padding: 0 5px;
+  border-radius: 3px;
+  margin-right: 5px;
+  background: var(--vscode-editor-background);
+  color: var(--vscode-foreground);
+  border: 1px solid var(--vscode-descriptionForeground);
+  vertical-align: 1px;
+}
+
+small.working {
+  border-color: #00a67a;
+  color: var(--vscode-gitDecoration-addedResourceForeground);
+}
+
+small.bookmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+  line-height: 20px;
+  height: 20px;
+  padding: 0 6px 0 0;
+  vertical-align: middle;
+  border-radius: 4px;
+  background: var(--vscode-editorWidget-background);
+  border: 1px solid #656565;
+  overflow: hidden;
+  font-size: 13px;
+  box-sizing: border-box;
+}
+
+small.bookmark .branch-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  margin-right: 6px;
+  flex: none;
+}
+
+small.bookmark .remote-name {
+  font-style: italic;
+  border-left: 1px solid #656565;
+  padding: 0 6px;
+  margin-left: 6px;
+  margin-right: -6px;
+  height: 20px;
+  line-height: 20px;
+  color: var(--vscode-descriptionForeground);
+}
+
+small.bookmark.remote-only .branch-icon {
+  background: transparent !important;
+  color: var(--vscode-descriptionForeground) !important;
+  border-right: 1px solid #656565;
+  box-sizing: border-box;
+}
+
+small.bookmark .remote-only {
+  font-style: italic;
+}
+
+small.bookmark svg {
+  display: block;
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+
+#error {
+  color: var(--vscode-errorForeground);
+  padding: 0 8px;
+}
+
+/* Abandon preview & dialog */
+tbody tr.abandon-preview,
+tbody tr.abandon-preview:hover,
+tbody tr.abandon-preview.selected {
+  background: rgba(220, 65, 65, 0.13);
+}
+
+tbody tr.abandon-preview td:not(:first-child) {
+  color: var(--vscode-errorForeground, #f48771);
+  text-decoration: line-through;
+}
+
+tbody tr.abandon-preview small {
+  color: inherit;
+  text-decoration: line-through;
+  opacity: 0.8;
+}
+
+#abandonDialog {
+  position: fixed;
+  z-index: 110;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  max-width: calc(100vw - 32px);
+  width: 310px;
+  box-sizing: border-box;
+  padding: 14px;
+  background: var(--vscode-editorWidget-background);
+  color: var(--vscode-foreground);
+  border: 1px solid var(--vscode-widget-border, var(--vscode-panel-border));
+  box-shadow: 0 6px 22px #0007;
+  border-radius: 6px;
+}
+
+#abandonDialog strong {
+  font-size: 14px;
+}
+
+#abandonDialog p {
+  margin: 8px 0;
+  line-height: 1.5;
+}
+
+#abandonDialog .actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+#confirmAbandon {
+  background: var(--vscode-inputValidation-errorBorder, #be3535);
+  color: white;
+}
+
+#cancelAbandon:focus-visible,
+#confirmAbandon:focus-visible {
+  outline: 1px solid var(--vscode-focusBorder);
+}
+
+/* Squash / rebase target selection */
+#squashBar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 8px;
+  border-bottom: 1px solid var(--vscode-panel-border);
+  background: var(--vscode-editorWidget-background);
+  font-size: 12px;
+}
+
+#squashHint {
+  color: var(--vscode-descriptionForeground);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+}
+
+#cancelSquash {
+  flex: none;
+  border-radius: 3px;
+}
+
+tbody.squash-mode tr {
+  cursor: pointer;
+}
+
+tbody.squash-mode tr.squash-source,
+tbody.squash-mode tr.squash-source.selected {
+  background: var(--jj-graph-highlight);
+  color: var(--vscode-foreground);
+  cursor: default;
+}
+
+tbody.squash-mode tr:not(.squash-source):not(.squash-disabled):hover {
+  background: var(--vscode-list-hoverBackground);
+}
+
+tbody.squash-mode tr.squash-disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+tbody.squash-mode tr.squash-target,
+tbody.squash-mode tr.squash-target.selected {
+  background: rgba(55, 148, 255, 0.22);
+  opacity: 1;
+  cursor: default;
+}
+
+span.squash-role {
+  font-size: 11px;
+  margin-left: 8px;
+  color: var(--vscode-textLink-foreground);
+  white-space: nowrap;
+}
+
+tr.squash-source span.squash-role {
+  color: var(--jj-graph-highlight-label);
+}
+
+#squashDialog {
+  position: fixed;
+  z-index: 110;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 380px;
+  max-width: calc(100vw - 32px);
+  box-sizing: border-box;
+  padding: 14px;
+  background: var(--vscode-editorWidget-background);
+  color: var(--vscode-foreground);
+  border: 1px solid var(--vscode-widget-border, var(--vscode-panel-border));
+  box-shadow: 0 6px 22px #0007;
+  border-radius: 6px;
+}
+
+#squashDialog strong {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.squash-flow {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: 7px 10px;
+  margin: 14px 0;
+}
+
+.squash-flow .flow-label {
+  font-size: 12px;
+  color: var(--vscode-descriptionForeground);
+  padding-top: 2px;
+}
+
+.squash-flow .flow-description {
+  overflow-wrap: anywhere;
+}
+
+.squash-flow code {
+  font-size: 11px;
+  color: var(--vscode-descriptionForeground);
+}
+
+.squash-note {
+  font-size: 12px;
+  color: var(--vscode-descriptionForeground);
+  margin: 0 0 14px;
+}
+
+#squashDialog .actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+#confirmSquash {
+  background: var(--vscode-button-background);
+  color: var(--vscode-button-foreground);
+}
+
+#confirmSquash:hover {
+  background: var(--vscode-button-hoverBackground);
+}
+
+#squashDialog button {
+  border-radius: 3px;
+}
+
+/* Merge mode */
+#mergeBar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  border-bottom: 1px solid var(--vscode-panel-border);
+  background: var(--vscode-editorWidget-background);
+  font-size: 12px;
+}
+
+#mergeHint {
+  flex: 1;
+  color: var(--vscode-descriptionForeground);
+}
+
+#confirmMerge {
+  background: var(--vscode-button-background);
+  color: var(--vscode-button-foreground);
+}
+
+#confirmMerge:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+tbody.merge-mode tr {
+  cursor: pointer;
+}
+
+tbody.merge-mode tr.selected {
+  background: transparent;
+  color: var(--vscode-foreground);
+}
+
+tbody.merge-mode tr.merge-parent,
+tbody.merge-mode tr.merge-parent.selected {
+  background: rgba(55, 148, 255, 0.16);
+}
+
+.merge-order {
+  display: inline-block;
+  color: var(--vscode-textLink-foreground);
+  font-size: 11px;
+  margin-left: 8px;
+}
+
+/* Drag rebase */
+tbody.drag-active tr.drag-source,
+tbody.drag-active tr.drag-source.selected,
+tbody.drag-active:not(:focus-within) tr.drag-source.selected {
+  background: var(--jj-graph-highlight);
+  color: var(--vscode-foreground);
+}
+
+tbody tr.drag-target,
+tbody tr.drag-target.selected {
+  background: rgba(55, 148, 255, 0.22);
+}
+
+tbody.drag-active tr.drag-source td:first-child,
+tbody.squash-mode tr.squash-source td:first-child {
+  position: relative;
+}
+
+tbody.drag-active tr.drag-source td:first-child::before,
+tbody.squash-mode tr.squash-source td:first-child::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 1px;
+  bottom: 1px;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--jj-graph-highlight-label);
+  pointer-events: none;
+}
+
+#dragHint {
+  position: fixed;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 108;
+  max-width: calc(100% - 24px);
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  padding: 6px 10px;
+  border: 1px solid var(--vscode-widget-border, var(--vscode-panel-border));
+  border-radius: 4px;
+  background: var(--vscode-editorWidget-background);
+  color: var(--vscode-foreground);
+  font-size: 12px;
+  pointer-events: none;
+  box-shadow: 0 2px 8px #0004;
+}
+
+tbody.drag-active,
+tbody.drag-active tr,
+tbody.drag-active td {
+  cursor: grabbing !important;
+}
+
+/* Expanded commit detail panel */
+tbody tr.details-open.selected,
+tbody:not(:focus-within) tr.details-open.selected {
+  background: rgba(128, 128, 128, 0.25);
+  color: var(--vscode-foreground);
+}
+
+tbody tr.details-open.selected:hover {
+  background: rgba(128, 128, 128, 0.35);
+}
+
+.commit-detail td {
+  height: auto;
+  padding: 0 !important;
+  white-space: normal;
+  line-height: 1.5;
+  background: rgba(128, 128, 128, 0.10);
+  border-top: 0;
+  border-bottom: 1px solid rgba(128, 128, 128, 0.20);
+}
+
+.detail-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  position: relative;
+  min-height: 120px;
+  max-height: 300px;
+  overflow: auto;
+  user-select: text;
+}
+
+.detail-meta,
+.detail-files {
+  padding: 10px 16px;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+.detail-files {
+  border-left: 1px solid rgba(128, 128, 128, 0.20);
+  padding-right: 30px;
+}
+
+.detail-description {
+  white-space: pre-wrap;
+  margin-top: 12px;
+}
+
+.detail-file {
+  display: block;
+  text-align: left;
+  background: transparent;
+  padding: 3px 0;
+  color: var(--vscode-foreground);
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.commit-detail .detail-file:hover {
+  background: var(--vscode-list-hoverBackground);
+}
+
+.detail-close {
+  position: absolute;
+  right: 4px;
+  top: 3px;
+  background: transparent;
+  font-size: 18px;
+  line-height: 18px;
+}
+
+/* Repository settings drawer */
+#settingsPanel {
+  position: fixed;
+  right: 0;
+  top: 37px;
+  bottom: 0;
+  width: 440px;
+  max-width: 100%;
+  overflow: auto;
+  z-index: 105;
+  box-sizing: border-box;
+  background: var(--vscode-editor-background);
+  border-left: 1px solid var(--vscode-panel-border);
+  box-shadow: -4px 0 14px #0003;
+  padding: 0 12px 14px;
+}
+
+#settingsPanel .settings-head {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--vscode-editor-background);
+  padding: 10px 0;
+  border-bottom: 1px solid var(--vscode-panel-border);
+  z-index: 1;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+#settingsPanel .settings-close {
+  position: absolute;
+  right: 0;
+}
+
+#settingsPanel h3 {
+  font-size: 15px;
+  font-weight: 600;
+  text-align: center;
+  margin: 14px 0 10px;
+}
+
+#settingsPanel .settings-section {
+  border-bottom: 1px solid var(--vscode-panel-border);
+  padding-bottom: 12px;
+}
+
+#settingsPanel .identity-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 12px 0 8px;
+}
+
+#settingsPanel .identity-grid {
+  display: grid;
+  grid-template-columns: 90px minmax(0, 1fr);
+  gap: 5px;
+  overflow-wrap: anywhere;
+}
+
+#settingsPanel .muted {
+  color: var(--vscode-descriptionForeground);
+  font-size: 12px;
+}
+
+#settingsPanel .active {
+  color: var(--vscode-gitDecoration-addedResourceForeground);
+  font-size: 12px;
+}
+
+#settingsPanel .settings-actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin: 10px 0;
+  flex-wrap: wrap;
+}
+
+#settingsPanel button {
+  background: transparent;
+  color: var(--vscode-foreground);
+  padding: 3px 6px;
+  border-radius: 3px;
+  font: inherit;
+}
+
+#settingsPanel button:hover {
+  background: var(--vscode-toolbar-hoverBackground);
+}
+
+#settingsPanel button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+#settingsPanel .setting-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+}
+
+#settingsPanel .remote-grid {
+  display: grid;
+  grid-template-columns: minmax(55px, auto) minmax(0, 1fr) 40px auto;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--vscode-panel-border);
+  font-size: 12px;
+}
+
+#settingsPanel .remote-url {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#settingsPanel .remote-actions {
+  display: flex;
+  align-items: center;
+  gap: 0;
+}
+
+#settingsPanel .remote-actions button {
+  padding: 3px;
+}
+
+#settingsPanel .remote-name-cell {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#settingsPanel .remote-note {
+  text-align: center;
+  margin-bottom: 8px;
+}
+
+#settingsPanel .setting-icon {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+
+#settingsPanel .settings-error {
+  white-space: pre-wrap;
+  color: var(--vscode-errorForeground);
+}
