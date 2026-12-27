@@ -15,11 +15,13 @@ export function activate(context: vscode.ExtensionContext): void {
   let refreshMini: () => void = () => {};
   let refreshScm: () => void = () => {};
   let bigGraph: { refreshOthers(origin?: unknown): void } = { refreshOthers() {} };
+  let updateStatus: () => Promise<void> = async () => {};
 
   const refreshGraphs = (_cwd: string, origin?: unknown) => {
     refreshScm();
     refreshMini();
     bigGraph.refreshOthers(origin);
+    void updateStatus();
   };
 
   bigGraph = registerBigGraph(context, openDescribe, refreshGraphs);
@@ -34,7 +36,7 @@ export function activate(context: vscode.ExtensionContext): void {
   status.command = 'jjGraphStudio.open';
   context.subscriptions.push(status);
 
-  const updateStatus = async () => {
+  updateStatus = async () => {
     const folders = (vscode.workspace.workspaceFolders || []).filter((f) => isWorkspaceFileUri(f.uri));
     for (const folder of folders) {
       if (await hasJjDirectory(folder.uri.fsPath)) {

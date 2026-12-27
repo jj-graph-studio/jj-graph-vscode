@@ -90,10 +90,9 @@ test('already tracked file is a no-op', async () => {
   assert.deepEqual(f.calls, ['verify']);
 });
 
-test('package.json uses workspace activation and declares executable settings', () => {
+test('package.json activates on startup (guarded by hasJjDirectory) and declares executable settings', () => {
   assert.deepEqual(pkg.extensionKind, ['workspace']);
-  assert.ok(pkg.activationEvents.includes('workspaceContains:**/.jj'));
-  assert.ok(!pkg.activationEvents.includes('onStartupFinished'));
+  assert.ok(pkg.activationEvents.includes('onStartupFinished'));
   assert.equal(pkg.contributes.configuration.properties['jjGraphStudio.executablePath'].default, 'jj');
   assert.equal(pkg.contributes.configuration.properties['jjGraphStudio.gitPath'].default, 'git');
 });

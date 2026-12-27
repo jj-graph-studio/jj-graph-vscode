@@ -16,7 +16,7 @@
   ],
   "main": "./out/extension.js",
   "activationEvents": [
-    "workspaceContains:**/.jj",
+    "onStartupFinished",
     "onCommand:jjGraphStudio.open",
     "onView:jjGraphStudio.miniGraph"
   ],
