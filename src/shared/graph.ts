@@ -67,10 +67,8 @@ export function paletteTextColor(index: number): string {
 
 export const workingCopyColor = 'var(--vscode-descriptionForeground,#808080)';
 
-// Smooth S-curve control-point tension. Keeping this at 0.5 prevents parallel
-// multi-lane shifts (e.g. 0->2 alongside 1->3) from pinching together or
-// getting notched by 4px background casings.
-export const CURVE_TENSION = 0.5;
+// Match Git Graph's signature S-curve control-point tension (0.8 * bend).
+export const CURVE_TENSION = 0.8;
 
 export function lanes<T extends GraphInputRow>(rows: readonly T[]): LaneRow<T>[] {
   let active: Array<{ id: string; color: number }> = [];

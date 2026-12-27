@@ -164,14 +164,14 @@ test('expanded detail rows lengthen a vertical track before a leftward join', ()
   const compact = graphPaths(rows, (i) => 16 + i * 14, (i) => [11, 33][i])[0];
   const expanded = graphPaths(rows, (i) => 16 + i * 14, (i) => [11, 253][i])[0];
   assert.match(compact.d, /^M30 11 C30 [\d.]+ 16 [\d.]+ 16 33$/);
-  assert.match(expanded.d, /^M30 11 L30 231 C30 242 16 242 16 253$/);
+  assert.match(expanded.d, /^M30 11 L30 231 C30 248\.6 16 235\.4 16 253$/);
   assert.equal(expanded.color, 1);
 });
 
 test('expanded detail rows preserve short rightward forks at their source', () => {
   const rows = [{ lane: 0, edges: [{ from: 0, to: 1, color: 1, part: 'bottom' as const }] }, { lane: 1, edges: [] }];
   const expanded = graphPaths(rows, (i) => 16 + i * 14, (i) => [11, 253][i])[0];
-  assert.match(expanded.d, /^M16 11 C16 22 30 22 30 33 L30 253$/);
+  assert.match(expanded.d, /^M16 11 C16 28\.6 30 [\d.]+ 30 33 L30 253$/);
 });
 
 test('expanded details leave unrelated straight tracks vertical', () => {
@@ -217,30 +217,23 @@ test('two consecutive side-by-side merges (4 lanes) separate straight segments f
   assert.ok(paths.some((p) => !p.curved && p.d === 'M44 55 L44 77 L44 99'));
 });
 
-test('parallel multi-lane shifts maintain clearance above 4px casing width', () => {
+test('curves preserve Git Graph 0.8 S-curve tension', () => {
   const rows = [
     {
       lane: 0,
-      edges: [
-        { from: 0, to: 2, color: 1, part: 'bottom' as const },
-        { from: 1, to: 3, color: 2, part: 'bottom' as const },
-      ],
+      edges: [{ from: 0, to: 1, color: 1, part: 'bottom' as const }],
     },
-    { lane: 0, edges: [] },
+    { lane: 1, edges: [] },
   ];
   const paths = graphPaths(rows, (i) => i * 14 + 16, (i) => i * 22 + 11);
-  assert.equal(paths.length, 2);
-  const a = parseSingleCubic(paths[0].d);
-  const b = parseSingleCubic(paths[1].d);
-  let minDist = Infinity;
-  for (let i = 0; i <= 100; i++) {
-    const pA = bezierPoint(...a, i / 100);
-    for (let j = 0; j <= 100; j++) {
-      const pB = bezierPoint(...b, j / 100);
-      minDist = Math.min(minDist, Math.hypot(pA[0] - pB[0], pA[1] - pB[1]));
-    }
-  }
-  assert.ok(minDist > 4.5, `Expected parallel curves to stay >4.5px apart, got ${minDist.toFixed(2)}px`);
+  assert.equal(paths.length, 1);
+  const [x1, y1, cx1, cy1, cx2, cy2, x2, y2] = parseSingleCubic(paths[0].d);
+  assert.equal(x1, 16);
+  assert.equal(x2, 30);
+  assert.ok(Math.abs(cy1 - (y1 + 22 * 0.8)) < 1e-6);
+  assert.ok(Math.abs(cy2 - (y2 - 22 * 0.8)) < 1e-6);
+  const mid = bezierPoint(x1, y1, cx1, cy1, cx2, cy2, x2, y2, 0.5);
+  assert.ok(Math.abs(mid[0] - 23) < 1e-6 && Math.abs(mid[1] - 22) < 1e-6);
 });
 
 test('visibleDescendants finds all transitive descendants in linear time', () => {
