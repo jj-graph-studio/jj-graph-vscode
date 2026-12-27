@@ -102,39 +102,47 @@ const infoTemplate =
 export async function readDetails(cwd: string, id: string): Promise<CommitDetails> {
   if (!isCommitId(id)) throw Error('Invalid revision');
   const root = await repository.root(cwd);
-  const raw = await jj(root, ['--ignore-working-copy', 'log', '--no-graph', '-r', id, '-T', infoTemplate]);
+  const [raw, files] = await Promise.all([
+    jj(root, ['--ignore-working-copy', 'log', '--no-graph', '-r', id, '-T', infoTemplate]),
+    readEntries(root, id),
+  ]);
   const [commit, change, parents, author, email, date, committer, committerDate, bookmarks, remotes, ...description] =
     raw.split('\x1f');
   if (commit !== id) throw Error('Revision changed.');
-  const files = await readEntries(root, id);
   let stats: { added: number; removed: number } | null = null;
-  try {
-    const statTemplate =
-      'diff.stat().files().map(|f| f.path() ++ "\\x1f" ++ f.lines_added() ++ "\\x1f" ++ f.lines_removed() ++ "\\x1e").join("")';
-    const rawStats = await jj(root, ['--ignore-working-copy', 'log', '--no-graph', '-r', id, '-T', statTemplate]);
-    const map = new Map(
-      rawStats
-        .split('\x1e')
-        .filter(Boolean)
-        .map((line) => {
-          const [p, a, d] = line.split('\x1f');
-          return [p, { added: Number(a), removed: Number(d) }] as const;
-        }),
-    );
-    if (
-      files.every((f) => {
-        const s = map.get(f.after || f.before);
-        return s !== undefined && Number.isFinite(s.added) && Number.isFinite(s.removed);
-      })
-    ) {
-      for (const file of files) Object.assign(file, map.get(file.after || file.before));
-      stats = {
-        added: files.reduce((n, f) => n + (f.added ?? 0), 0),
-        removed: files.reduce((n, f) => n + (f.removed ?? 0), 0),
-      };
+  if (files.length <= 200) {
+    try {
+      const statTemplate =
+        'diff.stat().files().map(|f| f.path() ++ "\\x1f" ++ f.lines_added() ++ "\\x1f" ++ f.lines_removed() ++ "\\x1e").join("")';
+      const rawStats = await runJj(
+        root,
+        ['--ignore-working-copy', 'log', '--no-graph', '-r', id, '-T', statTemplate],
+        { timeout: 5_000 },
+      );
+      const map = new Map(
+        rawStats
+          .split('\x1e')
+          .filter(Boolean)
+          .map((line) => {
+            const [p, a, d] = line.split('\x1f');
+            return [p, { added: Number(a), removed: Number(d) }] as const;
+          }),
+      );
+      if (
+        files.every((f) => {
+          const s = map.get(f.after || f.before);
+          return s !== undefined && Number.isFinite(s.added) && Number.isFinite(s.removed);
+        })
+      ) {
+        for (const file of files) Object.assign(file, map.get(file.after || file.before));
+        stats = {
+          added: files.reduce((n, f) => n + (f.added ?? 0), 0),
+          removed: files.reduce((n, f) => n + (f.removed ?? 0), 0),
+        };
+      }
+    } catch {
+      // Older JJ versions or slow binary-heavy commits: show changed files without line counts.
     }
-  } catch {
-    // Older JJ versions: show changed files without line counts.
   }
   return {
     id,
