@@ -5,15 +5,19 @@
   "publisher": "jj-graph-studio",
   "description": "Visual Jujutsu (jj) integration for VS Code with interactive history, drag-and-drop rebase, and native source control.",
   "engines": {
-    "vscode": "^1.90.0"
+    "vscode": "^1.90.0",
+    "node": ">=20.0.0"
   },
+  "extensionKind": [
+    "workspace"
+  ],
   "categories": [
     "SCM Providers"
   ],
-  "main": "./extension.js",
+  "main": "./out/extension.js",
   "activationEvents": [
+    "workspaceContains:**/.jj",
     "onCommand:jjGraphStudio.open",
-    "onStartupFinished",
     "onView:jjGraphStudio.miniGraph"
   ],
   "contributes": {
@@ -937,16 +941,35 @@
           "type": "boolean",
           "default": true,
           "description": "Show native editor gutter change indicators and inline Quick Diff using the JJ working-copy parent. Multi-parent working copies and unresolved conflicts are excluded."
+        },
+        "jjGraphStudio.executablePath": {
+          "type": "string",
+          "default": "jj",
+          "description": "Path to the Jujutsu (jj) executable. Leave as \"jj\" to resolve from PATH."
+        },
+        "jjGraphStudio.gitPath": {
+          "type": "string",
+          "default": "git",
+          "description": "Path to the Git executable used for remote ref discovery, push URL config, and diff selection. Leave as \"git\" to resolve from PATH."
         }
       }
     }
   },
   "scripts": {
-    "test": "node --test",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.webview.json --noEmit && tsc -p tsconfig.test.json --noEmit",
+    "build:ext": "tsc -p tsconfig.json",
+    "build:webview": "node esbuild.mjs",
+    "build": "npm run build:ext && npm run build:webview",
+    "vscode:prepublish": "npm run build",
+    "test": "npm run build && tsc -p tsconfig.test.json && node --test \"out-test/test/**/*.test.js\"",
     "package": "vsce package"
   },
   "devDependencies": {
-    "@vscode/vsce": "^3.0.0"
+    "@types/node": "^22.0.0",
+    "@types/vscode": "^1.90.0",
+    "@vscode/vsce": "^3.7.1",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.8.0"
   },
   "license": "MIT",
   "icon": "media/icon.png",

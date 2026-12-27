@@ -1,6 +1,14 @@
 **/node_modules/**
 .vscode/**
 .github/**
+src/**
+test/**
+out-test/**
+out/**/*.map
 *.test.js
+*.test.ts
+tsconfig*.json
+esbuild.mjs
 .gitignore
 docs/demo/**
+*.vsix

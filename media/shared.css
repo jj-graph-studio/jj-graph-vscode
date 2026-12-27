@@ -1,0 +1,45 @@
+/* Shared theme-aware highlight palette and diff colors for both graphs. */
+:root {
+  --jj-graph-highlight: rgba(214, 168, 50, 0.12);
+  --jj-graph-highlight-active: rgba(214, 168, 50, 0.25);
+  --jj-graph-highlight-label: #d6a832;
+  --jj-file-history-fill: var(--jj-graph-highlight);
+  --jj-file-history-active: var(--jj-graph-highlight-active);
+  --jj-file-history-accent: var(--jj-graph-highlight-label);
+}
+
+body.vscode-light,
+body.vscode-high-contrast-light {
+  --jj-graph-highlight: rgba(170, 121, 0, 0.10);
+  --jj-graph-highlight-active: rgba(170, 121, 0, 0.20);
+  --jj-graph-highlight-label: #996900;
+}
+
+.jj-add {
+  color: var(--vscode-gitDecoration-addedResourceForeground, #73c991);
+}
+
+.jj-remove {
+  color: var(--vscode-gitDecoration-deletedResourceForeground, #f48771);
+}
+
+.load-more {
+  display: block;
+  width: 100%;
+  padding: 6px 10px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--vscode-textLink-foreground);
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--vscode-panel-border);
+  cursor: pointer;
+}
+
+.load-more:hover {
+  background: var(--vscode-list-hoverBackground);
+}
+
+[hidden] {
+  display: none !important;
+}
